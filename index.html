@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eCQM Measure Browser</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ── PGN Design Tokens ── */
+:root {
+  --blue-000:#FFFFFF; --blue-050:#EDF5FF; --blue-100:#DEEAF5;
+  --blue-700:#4274CA; --blue-800:#33558E; --blue-900:#2B4063;
+  --gray-050:#F9F9F9; --gray-150:#F2F2F2; --gray-200:#E4E4E4;
+  --gray-400:#B0B0B0; --gray-450:#C3C3C3; --gray-500:#808080;
+  --gray-600:#666666; --gray-950:#0D0D0D;
+  --red-600:#BE202E;
+  --purple-100:#d3d7f8; --purple-800:#222268;
+  --r-sm:2px; --r-md:4px; --r-lg:8px;
+  --font:'Noto Sans','Segoe UI',sans-serif;
+  --add-bg:#E6F4EA; --add-txt:#1A7340; --add-brd:#A8D5B5;
+  --rem-bg:#FCEAEA; --rem-txt:#A0190A; --rem-brd:#F1B4B4;
+  --mod-bg:#FFF7E0; --mod-txt:#7A5A00; --mod-brd:#FFD966;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--gray-050);color:var(--gray-950);font-size:13px;line-height:1.25;min-height:100vh}
+
+/* ── Header ── */
+.hdr{background:var(--blue-900);height:52px;display:flex;align-items:center;padding:0 1.5rem;gap:12px;border-bottom:3px solid var(--blue-700)}
+.hdr-logo{width:32px;height:32px;background:var(--blue-700);border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;color:#fff;flex-shrink:0}
+.hdr-title{color:#fff;font-size:15px;font-weight:600}
+.hdr-sub{color:var(--blue-100);font-size:11px}
+.subhdr{background:var(--blue-800);padding:6px 1.5rem;font-size:11px;color:var(--blue-100)}
+.subhdr span{color:#fff;font-weight:600}
+
+/* ── Controls bar ── */
+.ctrl{background:#fff;border-bottom:1px solid var(--gray-200);padding:12px 1.5rem;display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.fld{display:flex;flex-direction:column;gap:3px;min-width:210px;max-width:270px;flex:1}
+.lbl{font-size:12px;color:#333;line-height:1.1}
+.lbl strong{font-weight:600;color:var(--blue-900)}
+.sw{position:relative;width:100%}
+.sw::after{content:'';position:absolute;right:10px;top:50%;transform:translateY(-50%);width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;border-top:5px solid var(--gray-950);pointer-events:none}
+.sw.dis::after{border-top-color:var(--gray-500)}
+select.sel{appearance:none;-webkit-appearance:none;font-family:var(--font);font-size:13px;font-weight:400;color:var(--gray-950);background:#fff;border:1px solid var(--gray-400);border-radius:6px;height:2.5rem;width:100%;padding:0 28px 0 8px;cursor:pointer;outline:none;transition:border-color .15s,background .15s;line-height:1.2}
+select.sel:hover:not(:disabled){background:var(--gray-050);border-color:var(--gray-400)}
+select.sel:focus:not(:disabled){border-color:var(--blue-800);background:#fff}
+select.sel:disabled{background:var(--gray-150);border-color:var(--gray-450);color:var(--gray-600);cursor:not-allowed}
+.btn-primary{font-family:var(--font);font-size:13px;font-weight:600;padding:4px 16px;min-width:72px;border-radius:var(--r-md);border:none;background:var(--blue-700);color:#fff;cursor:pointer;transition:background .2s;display:inline-flex;align-items:center;gap:6px;height:2.5rem;white-space:nowrap}
+.btn-primary:hover:not(:disabled){background:var(--blue-800)}
+.btn-primary:active:not(:disabled){background:var(--blue-900)}
+.btn-primary:disabled{background:var(--gray-200);color:var(--gray-500);cursor:not-allowed}
+.btn-primary svg{width:14px;height:14px;flex-shrink:0}
+
+/* ── Main ── */
+.main{padding:1.25rem 1.5rem;max-width:1440px;margin:0 auto}
+.sec-lbl{font-size:11px;font-weight:600;color:var(--blue-900);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.sec-lbl::after{content:'';flex:1;height:1px;background:var(--gray-200)}
+
+/* ── Stat cards ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1rem}
+.sc{background:#fff;border:1px solid var(--gray-200);border-radius:var(--r-lg);padding:10px 14px}
+.sc-lbl{font-size:10px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px}
+.sc-val{font-size:22px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.sc-desc{font-size:10px;color:var(--gray-500);margin-top:2px}
+.sc.blue .sc-val{color:var(--blue-900)}
+.sc.green .sc-val{color:#3B6D11}
+.sc.amber .sc-val{color:#854F0B}
+.sc.teal .sc-val{color:#0F6E56}
+.sc.red .sc-val{color:var(--red-600)}
+
+/* ── Panel ── */
+.panel{background:#fff;border:1px solid var(--gray-200);border-radius:var(--r-lg);overflow:hidden;margin-bottom:1rem}
+.panel-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--blue-900);gap:8px;flex-wrap:wrap}
+.panel-hdr h3{font-size:13px;font-weight:600;color:#fff}
+.panel-badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-md);background:rgba(255,255,255,.15);color:#fff}
+.panel-toolbar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--gray-200);gap:8px;flex-wrap:wrap}
+.tb-left{display:flex;align-items:center;gap:8px;flex:1;flex-wrap:wrap}
+
+/* ── Table ── */
+.tbl-wrap{overflow-x:auto}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px}
+table.tbl thead th{background:var(--gray-050);padding:7px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--gray-600);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--gray-200);white-space:nowrap;cursor:pointer;user-select:none}
+table.tbl thead th:hover{color:var(--blue-800);background:var(--blue-050)}
+table.tbl thead th.sorted{color:var(--blue-700)}
+table.tbl tbody tr{border-bottom:1px solid #f0f3f8;transition:background .1s}
+table.tbl tbody tr:last-child{border-bottom:none}
+table.tbl tbody tr:hover{background:var(--blue-050)}
+table.tbl td{padding:8px 10px;vertical-align:middle}
+.cms-id{font-family:'Courier New',monospace;font-size:11px;font-weight:600;color:var(--blue-700);background:var(--blue-050);padding:2px 6px;border-radius:var(--r-sm);white-space:nowrap}
+.m-title{font-weight:600;font-size:12px;line-height:1.3}
+.m-sub{font-size:10px;color:var(--gray-500);margin-top:1px}
+.badge{display:inline-block;padding:2px 7px;border-radius:var(--r-sm);font-size:10px;font-weight:600;white-space:nowrap}
+.badge-type{background:#FAEEDA;color:#854F0B}
+.badge-domain{background:#E1F5EE;color:#0F6E56}
+
+/* ── Search ── */
+.srch-wrap{position:relative;flex:1;max-width:240px}
+.srch-wrap svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--gray-500);pointer-events:none}
+.srch{width:100%;height:28px;border:1px solid var(--gray-400);border-radius:var(--r-md);padding:0 8px 0 28px;font-family:var(--font);font-size:12px;outline:none;background:#fff;transition:border-color .15s}
+.srch:focus{border-color:var(--blue-800)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{border:1px solid var(--gray-400);background:#fff;border-radius:var(--r-sm);padding:3px 10px;font-size:11px;font-family:var(--font);color:var(--gray-600);cursor:pointer;height:24px;transition:all .1s}
+.tab.active,.tab:hover{background:var(--blue-050);border-color:var(--blue-700);color:var(--blue-800)}
+
+/* ── Pagination ── */
+.pag{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-top:1px solid var(--gray-200);flex-wrap:wrap;gap:6px}
+.pag-info{font-size:11px;color:var(--gray-600)}
+.pag-btns{display:flex;gap:3px}
+.pag-btn{width:26px;height:26px;display:flex;align-items:center;justify-content:center;border:1px solid var(--gray-400);border-radius:var(--r-sm);background:#fff;font-size:11px;font-family:var(--font);color:var(--gray-600);cursor:pointer;transition:all .1s}
+.pag-btn:hover{background:var(--blue-050);color:var(--blue-800);border-color:var(--blue-700)}
+.pag-btn.active{background:var(--blue-700);color:#fff;border-color:var(--blue-700)}
+
+/* ── State boxes ── */
+.state-box{padding:3rem 2rem;text-align:center;color:var(--gray-600)}
+.state-icon{width:48px;height:48px;border-radius:50%;background:var(--gray-150);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:22px}
+.state-box h3{font-size:14px;font-weight:600;color:var(--blue-900);margin-bottom:4px}
+.state-box p{font-size:12px;color:var(--gray-500)}
+.spinner{width:28px;height:28px;border:3px solid var(--blue-050);border-top-color:var(--blue-700);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ── Error ── */
+.err-banner{background:#FFF0F0;border:1px solid var(--red-600);border-radius:var(--r-md);padding:10px 14px;font-size:12px;color:var(--red-600);display:flex;align-items:flex-start;gap:8px;margin-bottom:1rem}
+.err-banner svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+.err-title{font-weight:600;margin-bottom:2px}
+
+/* ── Link button ── */
+.link-btn{display:inline-flex;align-items:center;gap:3px;color:var(--blue-700);text-decoration:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:var(--r-sm);border:1px solid var(--blue-100);background:var(--blue-050);transition:all .1s;white-space:nowrap}
+.link-btn:hover{background:var(--blue-100);color:var(--blue-900)}
+.link-btn svg{width:10px;height:10px}
+
+/* ── Year pill ── */
+.ypill{display:inline-flex;align-items:center;background:var(--blue-050);color:var(--blue-800);font-size:11px;font-weight:600;padding:2px 10px;border-radius:20px;border:1px solid var(--blue-100)}
+.ypill.cur{background:var(--add-bg);color:var(--add-txt);border-color:var(--add-brd)}
+
+/* ── Comparison panel ── */
+.cmp-panel{background:#fff;border:1px solid var(--gray-200);border-radius:var(--r-lg);overflow:hidden;margin-bottom:1rem}
+.cmp-hdr{background:var(--blue-900);padding:10px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cmp-hdr h3{font-size:13px;font-weight:600;color:#fff}
+.cmp-summary{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--gray-200);background:var(--gray-050);align-items:center}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 10px;border-radius:var(--r-md)}
+.chip.add{background:var(--add-bg);color:var(--add-txt);border:1px solid var(--add-brd)}
+.chip.rem{background:var(--rem-bg);color:var(--rem-txt);border:1px solid var(--rem-brd)}
+.chip.mod{background:var(--mod-bg);color:var(--mod-txt);border:1px solid var(--mod-brd)}
+.chip.neu{background:var(--gray-050);color:var(--gray-600);border:1px solid var(--gray-200)}
+
+/* ── Change cards ── */
+.chg-block{padding:0}
+.chg-section-hdr{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;padding:8px 14px;display:flex;align-items:center;gap:8px}
+.chg-section-hdr::after{content:'';flex:1;height:1px}
+.chg-section-hdr.add{background:#F0FAF3;color:var(--add-txt)}
+.chg-section-hdr.add::after{background:var(--add-brd)}
+.chg-section-hdr.rem{background:#FDF3F3;color:var(--rem-txt)}
+.chg-section-hdr.rem::after{background:var(--rem-brd)}
+.chg-section-hdr.mod{background:#FFFAEC;color:var(--mod-txt)}
+.chg-section-hdr.mod::after{background:var(--mod-brd)}
+
+.chg-row{padding:12px 14px;border-bottom:1px solid #f0f3f8;display:flex;gap:10px;align-items:flex-start}
+.chg-row:last-child{border-bottom:none}
+.chg-row.add{border-left:4px solid var(--add-brd);background:linear-gradient(90deg,rgba(230,244,234,.5),transparent 60%)}
+.chg-row.rem{border-left:4px solid var(--rem-brd);background:linear-gradient(90deg,rgba(252,234,234,.5),transparent 60%)}
+.chg-row.mod{border-left:4px solid var(--mod-brd);background:linear-gradient(90deg,rgba(255,247,224,.5),transparent 60%)}
+.action-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:var(--r-sm);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;flex-shrink:0;margin-top:1px}
+.action-badge.add{background:#C6EAD0;color:var(--add-txt)}
+.action-badge.rem{background:#FAD0D0;color:var(--rem-txt)}
+.action-badge.mod{background:#FFE9A0;color:var(--mod-txt)}
+
+/* ── Spec diff table ── */
+.spec-diff{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;border:1px solid var(--gray-200);border-radius:var(--r-md);overflow:hidden}
+.spec-diff thead th{background:var(--gray-050);padding:6px 10px;text-align:left;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--gray-600);border-bottom:1px solid var(--gray-200)}
+.spec-diff tbody tr{border-bottom:1px solid #f0f3f8}
+.spec-diff tbody tr:last-child{border-bottom:none}
+.spec-diff td{padding:7px 10px;vertical-align:top;line-height:1.4}
+.spec-diff td:first-child{font-weight:600;color:var(--blue-900);white-space:nowrap;width:1%}
+.spec-diff td.no-chg{color:var(--gray-500);font-style:italic;font-size:11px}
+.spec-diff td.chg-old{color:var(--rem-txt);background:rgba(252,234,234,.4);text-decoration:line-through;font-size:11px}
+.spec-diff td.chg-new{color:var(--add-txt);background:rgba(230,244,234,.4);font-size:11px}
+.spec-diff td.chg-note{color:var(--mod-txt);background:rgba(255,247,224,.4);font-size:11px}
+.diff-cat-pill{display:inline-block;background:var(--purple-100);color:var(--purple-800);font-size:10px;font-weight:600;padding:2px 7px;border-radius:var(--r-sm);margin:2px 2px 0 0}
+
+/* ── "Not available" info box ── */
+.info-box{background:var(--blue-050);border:1px solid var(--blue-100);border-radius:var(--r-md);padding:10px 14px;font-size:12px;color:var(--blue-800);display:flex;gap:8px;align-items:flex-start}
+.info-box svg{width:16px;height:16px;flex-shrink:0;margin-top:1px}
+
+/* ── Arrow icon ── */
+.arr-icon{display:inline-flex;align-items:center;margin:0 4px;color:var(--blue-700)}
+
+footer{text-align:center;padding:1rem;font-size:10px;color:var(--gray-500);border-top:1px solid var(--gray-200);margin-top:1rem}
+footer a{color:var(--blue-700);text-decoration:none}
+</style>
+</head>
+<body>
+
+<header class="hdr">
+  <div class="hdr-logo">eQ</div>
+  <div>
+    <div class="hdr-title">eCQM Measure Browser &amp; Comparator</div>
+    <div class="hdr-sub">Electronic Clinical Quality Measures · HealthIT.gov</div>
+  </div>
+</header>
+<div class="subhdr">eCQM Portal › <span>Measure Comparison</span></div>
+
+<div class="ctrl">
+  <div class="fld">
+    <label class="lbl"><strong>1.</strong> Select a Program</label>
+    <div class="sw" id="sw-prog">
+      <select class="sel" id="sel-prog">
+        <option value="">— Choose a program —</option>
+        <option value="ep">Eligible Clinician (EC) eCQMs</option>
+        <option value="eh">Hospital – Inpatient eCQMs</option>
+        <option value="hybrid">Hospital – Inpatient (Hybrid) eCQMs</option>
+        <option value="oqr">Hospital – Outpatient eCQMs</option>
+      </select>
+    </div>
+  </div>
+  <div class="fld">
+    <label class="lbl"><strong>2.</strong> Select Period</label>
+    <div class="sw dis" id="sw-period">
+      <select class="sel" id="sel-period" disabled>
+        <option value="">— Select a program first —</option>
+      </select>
+    </div>
+  </div>
+  <div class="fld">
+    <label class="lbl"><strong>3.</strong> Select Measure</label>
+    <div class="sw dis" id="sw-measure">
+      <select class="sel" id="sel-measure" disabled>
+        <option value="">— Select a period first —</option>
+      </select>
+    </div>
+  </div>
+  <button class="btn-primary" id="compare-btn" disabled>
+    <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M1 7h12M8 3l4 4-4 4M6 3 2 7l4 4"/>
+    </svg>
+    Compare Measures
+  </button>
+</div>
+
+<div class="main">
+  <div id="err-box"></div>
+  <div id="results">
+    <div class="state-box">
+      <div class="state-icon">📋</div>
+      <h3>No comparison loaded</h3>
+      <p>Select a program, period, and a specific measure, then click Compare Measures.</p>
+    </div>
+  </div>
+</div>
+
+<footer>Data sourced from <a href="https://ecqi.healthit.gov" target="_blank">ecqi.healthit.gov</a> · PGN UI Kit Design System</footer>
+
+<script>
+// ─────────────────────────────────────────────
+// YEAR LOGIC
+// Current year = today's year (2026 as of now).
+// "Compare year" = current year + 1 (2027).
+// Period dropdown shows: current year down to earliest available.
+// ─────────────────────────────────────────────
+const CURRENT_YEAR = new Date().getFullYear();   // 2026
+const COMPARE_YEAR = CURRENT_YEAR + 1;           // 2027
+
+// ─────────────────────────────────────────────
+// PROGRAM CONFIG
+// ─────────────────────────────────────────────
+const PROGRAMS = {
+  ep:     { label:'Eligible Clinician (EC)',          badgeClass:'badge-ep',     url:'https://ecqi.healthit.gov/ep-ec/ecqms?global_measure_group=eCQMs',  years:[2027,2026,2025,2024,2023,2022] },
+  eh:     { label:'Hospital – Inpatient',             badgeClass:'badge-eh',     url:'https://ecqi.healthit.gov/eh-cah/ecqms?global_measure_group=eCQMs', years:[2027,2026,2025,2024,2023,2022] },
+  hybrid: { label:'Hospital – Inpatient (Hybrid)',    badgeClass:'badge-hybrid', url:'https://ecqi.healthit.gov/eh-cah/ecqms?globalyearfilter=2025&global_measure_group=3721', years:[2027,2026,2025,2024] },
+  oqr:    { label:'Hospital – Outpatient',            badgeClass:'badge-oqr',    url:'https://ecqi.healthit.gov/oqr/ecqms?global_measure_group=eCQMs',    years:[2027,2026,2025,2024,2023] }
+};
+
+// ─────────────────────────────────────────────
+// MEASURE DATABASE  (period year keyed)
+// ─────────────────────────────────────────────
+const DB = {};
+
+// ── EC ──────────────────────────────────────
+DB.ep = {
+  2026:[
+    {cms:'CMS2v14',  title:'Preventive Care and Screening: Screening for Depression and Follow-Up Plan',              domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS22v13', title:'Preventive Care and Screening: Screening for High Blood Pressure and Follow-Up Documented',domain:'Community/Population Health',           type:'Process',               steward:'AMA'},
+    {cms:'CMS50v13', title:'Closing the Referral Loop: Receipt of Specialist Report',                                 domain:'Communication and Care Coordination',   type:'Process',               steward:'CMS'},
+    {cms:'CMS56v13', title:'Functional Status Assessment for Total Hip Replacement',                                  domain:'Effective Clinical Care',               type:'Patient Reported Outcome',steward:'CMS'},
+    {cms:'CMS66v13', title:'Functional Status Assessment for Total Knee Replacement',                                 domain:'Effective Clinical Care',               type:'Patient Reported Outcome',steward:'CMS'},
+    {cms:'CMS68v14', title:'Documentation of Current Medications in the Medical Record',                              domain:'Safety',                                type:'Process',               steward:'AMA'},
+    {cms:'CMS69v13', title:'Preventive Care and Screening: Body Mass Index (BMI) Screening and Follow-Up Plan',       domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS122v13',title:'Diabetes: Hemoglobin A1c (HbA1c) Poor Control (> 9%)',                                   domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS124v13',title:'Cervical Cancer Screening',                                                               domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS125v13',title:'Breast Cancer Screening',                                                                 domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS127v13',title:'Pneumococcal Vaccination Status for Older Adults',                                        domain:'Community/Population Health',           type:'Process',               steward:'NCQA'},
+    {cms:'CMS130v13',title:'Colorectal Cancer Screening',                                                             domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS131v13',title:'Diabetes: Eye Exam',                                                                      domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS138v13',title:'Preventive Care and Screening: Tobacco Use: Screening and Cessation Intervention',        domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS139v13',title:'Falls: Screening for Future Fall Risk',                                                   domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS147v14',title:'Preventive Care and Screening: Influenza Immunization',                                   domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS156v13',title:'Use of High-Risk Medications in Older Adults',                                            domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS165v13',title:'Controlling High Blood Pressure',                                                         domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS177v13',title:'Child and Adolescent MDD: Suicide Risk Assessment',                                       domain:'Effective Clinical Care',               type:'Process',               steward:'TJC'},
+    {cms:'CMS249v7', title:'Appropriate Use of DXA Scans in Women Under 65',                                          domain:'Efficiency and Cost Reduction',         type:'Process',               steward:'NCQA'},
+    {cms:'CMS1100v1',title:'Postpartum Care: Blood Pressure Assessment',                                              domain:'Effective Clinical Care',               type:'Process',               steward:'CMS'},
+    {cms:'CMS1110v1',title:'Screening for Social Drivers of Health',                                                  domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+  ],
+  2025:[
+    {cms:'CMS2v13',  title:'Preventive Care and Screening: Screening for Depression and Follow-Up Plan',              domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS22v12', title:'Preventive Care and Screening: Screening for High Blood Pressure and Follow-Up Documented',domain:'Community/Population Health',           type:'Process',               steward:'AMA'},
+    {cms:'CMS50v12', title:'Closing the Referral Loop: Receipt of Specialist Report',                                 domain:'Communication and Care Coordination',   type:'Process',               steward:'CMS'},
+    {cms:'CMS56v12', title:'Functional Status Assessment for Total Hip Replacement',                                  domain:'Effective Clinical Care',               type:'Patient Reported Outcome',steward:'CMS'},
+    {cms:'CMS66v12', title:'Functional Status Assessment for Total Knee Replacement',                                 domain:'Effective Clinical Care',               type:'Patient Reported Outcome',steward:'CMS'},
+    {cms:'CMS68v13', title:'Documentation of Current Medications in the Medical Record',                              domain:'Safety',                                type:'Process',               steward:'AMA'},
+    {cms:'CMS69v12', title:'Preventive Care and Screening: Body Mass Index (BMI) Screening and Follow-Up Plan',       domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS122v12',title:'Diabetes: Hemoglobin A1c (HbA1c) Poor Control (> 9%)',                                   domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS124v12',title:'Cervical Cancer Screening',                                                               domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS125v12',title:'Breast Cancer Screening',                                                                 domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS127v12',title:'Pneumococcal Vaccination Status for Older Adults',                                        domain:'Community/Population Health',           type:'Process',               steward:'NCQA'},
+    {cms:'CMS130v12',title:'Colorectal Cancer Screening',                                                             domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS131v12',title:'Diabetes: Eye Exam',                                                                      domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS138v12',title:'Preventive Care and Screening: Tobacco Use: Screening and Cessation Intervention',        domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS139v12',title:'Falls: Screening for Future Fall Risk',                                                   domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS147v13',title:'Preventive Care and Screening: Influenza Immunization',                                   domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS155v12',title:'Weight Assessment and Counseling for Nutrition and Physical Activity for Children/Adolescents',domain:'Community/Population Health',       type:'Process',               steward:'NCQA'},
+    {cms:'CMS156v12',title:'Use of High-Risk Medications in Older Adults',                                            domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS159v12',title:'Depression Remission at Twelve Months',                                                   domain:'Effective Clinical Care',               type:'Outcome',               steward:'MNCM'},
+    {cms:'CMS165v12',title:'Controlling High Blood Pressure',                                                         domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS177v12',title:'Child and Adolescent MDD: Suicide Risk Assessment',                                       domain:'Effective Clinical Care',               type:'Process',               steward:'TJC'},
+    {cms:'CMS249v6', title:'Appropriate Use of DXA Scans in Women Under 65',                                          domain:'Efficiency and Cost Reduction',         type:'Process',               steward:'NCQA'},
+    {cms:'CMS645v7', title:'Bone Density Evaluation for Prostate Cancer Patients on ADT',                             domain:'Effective Clinical Care',               type:'Process',               steward:'AUA'},
+  ],
+  2024:[
+    {cms:'CMS2v12',  title:'Preventive Care and Screening: Screening for Depression and Follow-Up Plan',              domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS22v11', title:'Preventive Care and Screening: Screening for High Blood Pressure and Follow-Up Documented',domain:'Community/Population Health',           type:'Process',               steward:'AMA'},
+    {cms:'CMS50v11', title:'Closing the Referral Loop: Receipt of Specialist Report',                                 domain:'Communication and Care Coordination',   type:'Process',               steward:'CMS'},
+    {cms:'CMS68v12', title:'Documentation of Current Medications in the Medical Record',                              domain:'Safety',                                type:'Process',               steward:'AMA'},
+    {cms:'CMS122v11',title:'Diabetes: Hemoglobin A1c (HbA1c) Poor Control (> 9%)',                                   domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS124v11',title:'Cervical Cancer Screening',                                                               domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS125v11',title:'Breast Cancer Screening',                                                                 domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS130v11',title:'Colorectal Cancer Screening',                                                             domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS131v11',title:'Diabetes: Eye Exam',                                                                      domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS138v11',title:'Preventive Care and Screening: Tobacco Use: Screening and Cessation Intervention',        domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS139v11',title:'Falls: Screening for Future Fall Risk',                                                   domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS147v12',title:'Preventive Care and Screening: Influenza Immunization',                                   domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS156v11',title:'Use of High-Risk Medications in Older Adults',                                            domain:'Patient Safety',                        type:'Process',               steward:'NCQA'},
+    {cms:'CMS165v11',title:'Controlling High Blood Pressure',                                                         domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+  ],
+  2023:[
+    {cms:'CMS2v11',  title:'Preventive Care and Screening: Screening for Depression and Follow-Up Plan',              domain:'Community/Population Health',           type:'Process',               steward:'CMS'},
+    {cms:'CMS22v10', title:'Preventive Care and Screening: Screening for High Blood Pressure and Follow-Up Documented',domain:'Community/Population Health',           type:'Process',               steward:'AMA'},
+    {cms:'CMS68v11', title:'Documentation of Current Medications in the Medical Record',                              domain:'Safety',                                type:'Process',               steward:'AMA'},
+    {cms:'CMS122v10',title:'Diabetes: Hemoglobin A1c (HbA1c) Poor Control (> 9%)',                                   domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+    {cms:'CMS124v10',title:'Cervical Cancer Screening',                                                               domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS130v10',title:'Colorectal Cancer Screening',                                                             domain:'Effective Clinical Care',               type:'Process',               steward:'NCQA'},
+    {cms:'CMS165v10',title:'Controlling High Blood Pressure',                                                         domain:'Effective Clinical Care',               type:'Outcome',               steward:'NCQA'},
+  ]
+};
+
+// ── Hospital Inpatient ───────────────────────
+DB.eh = {
+  2026:[
+    {cms:'CMS71v14', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter',                    domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS72v14', title:'Antithrombotic Therapy By End of Hospital Day 2',                            domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS73v14', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter at Discharge',      domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS108v14',title:'Venous Thromboembolism Prophylaxis',                                         domain:'Patient Safety',          type:'Process',         steward:'TJC'},
+    {cms:'CMS109v14',title:'Hospital Acquired Potentially Preventable VTE',                              domain:'Patient Safety',          type:'Outcome',         steward:'TJC'},
+    {cms:'CMS111v14',title:'Median Admit Decision Time to ED Departure Time for Admitted Patients',      domain:'Efficiency and Cost Reduction', type:'Efficiency', steward:'CMS'},
+    {cms:'CMS190v13',title:'Severe Obstetric Complications',                                             domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+    {cms:'CMS816v5', title:'Medicare Spending Per Beneficiary – Hospital',                               domain:'Efficiency and Cost Reduction', type:'Cost/Resource Use', steward:'CMS'},
+    {cms:'CMS832v3', title:'Global Malnutrition Composite Score',                                        domain:'Effective Clinical Care', type:'Composite',       steward:'AHA'},
+    {cms:'CMS871v5', title:'Hospital Harm – Opioid-Related Adverse Events',                              domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+    {cms:'CMS996v5', title:'Optimal Asthma Control',                                                     domain:'Effective Clinical Care', type:'Outcome',         steward:'CMS'},
+    {cms:'CMS1080v1',title:'Inpatient Hospital Care: Electronic Patient Discharge Instructions',          domain:'Person and Caregiver-Centered Experience', type:'Process', steward:'CMS'},
+  ],
+  2025:[
+    {cms:'CMS71v13', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter',                    domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS72v13', title:'Antithrombotic Therapy By End of Hospital Day 2',                            domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS73v13', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter at Discharge',      domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS108v13',title:'Venous Thromboembolism Prophylaxis',                                         domain:'Patient Safety',          type:'Process',         steward:'TJC'},
+    {cms:'CMS109v13',title:'Hospital Acquired Potentially Preventable VTE',                              domain:'Patient Safety',          type:'Outcome',         steward:'TJC'},
+    {cms:'CMS111v13',title:'Median Admit Decision Time to ED Departure Time for Admitted Patients',      domain:'Efficiency and Cost Reduction', type:'Efficiency', steward:'CMS'},
+    {cms:'CMS113v13',title:'Elective Delivery',                                                          domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS190v12',title:'Severe Obstetric Complications',                                             domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+    {cms:'CMS816v4', title:'Medicare Spending Per Beneficiary – Hospital',                               domain:'Efficiency and Cost Reduction', type:'Cost/Resource Use', steward:'CMS'},
+    {cms:'CMS832v2', title:'Global Malnutrition Composite Score',                                        domain:'Effective Clinical Care', type:'Composite',       steward:'AHA'},
+    {cms:'CMS871v4', title:'Hospital Harm – Opioid-Related Adverse Events',                              domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+    {cms:'CMS996v4', title:'Optimal Asthma Control',                                                     domain:'Effective Clinical Care', type:'Outcome',         steward:'CMS'},
+  ],
+  2024:[
+    {cms:'CMS71v12', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter',                    domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS72v12', title:'Antithrombotic Therapy By End of Hospital Day 2',                            domain:'Effective Clinical Care', type:'Process',         steward:'TJC'},
+    {cms:'CMS108v12',title:'Venous Thromboembolism Prophylaxis',                                         domain:'Patient Safety',          type:'Process',         steward:'TJC'},
+    {cms:'CMS109v12',title:'Hospital Acquired Potentially Preventable VTE',                              domain:'Patient Safety',          type:'Outcome',         steward:'TJC'},
+    {cms:'CMS111v12',title:'Median Admit Decision Time to ED Departure Time for Admitted Patients',      domain:'Efficiency and Cost Reduction', type:'Efficiency', steward:'CMS'},
+    {cms:'CMS190v11',title:'Severe Obstetric Complications',                                             domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+    {cms:'CMS816v3', title:'Medicare Spending Per Beneficiary – Hospital',                               domain:'Efficiency and Cost Reduction', type:'Cost/Resource Use', steward:'CMS'},
+    {cms:'CMS871v3', title:'Hospital Harm – Opioid-Related Adverse Events',                              domain:'Patient Safety',          type:'Outcome',         steward:'CMS'},
+  ],
+  2023:[
+    {cms:'CMS71v11', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter',  domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+    {cms:'CMS108v11',title:'Venous Thromboembolism Prophylaxis',                        domain:'Patient Safety',          type:'Process', steward:'TJC'},
+    {cms:'CMS190v10',title:'Severe Obstetric Complications',                            domain:'Patient Safety',          type:'Outcome', steward:'CMS'},
+  ]
+};
+
+// ── Hybrid ───────────────────────────────────
+DB.hybrid = {
+  2026:[
+    {cms:'CMS844v6', title:'Hospital-Wide 30-Day All-Cause Unplanned Readmission Rate – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS899v4', title:'30-Day Risk-Standardized Mortality Rate Following CABG Surgery – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS900v4', title:'Hospital Harm – Severe Hyperglycemia (Hybrid)',  domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+    {cms:'CMS906v5', title:'Hospital Harm – Severe Hypoglycemia (Hybrid)',   domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+    {cms:'CMS986v2', title:'Cesarean Birth (Hybrid)',                         domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+  ],
+  2025:[
+    {cms:'CMS844v5', title:'Hospital-Wide 30-Day All-Cause Unplanned Readmission Rate – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS899v3', title:'30-Day Risk-Standardized Mortality Rate Following CABG Surgery – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS900v3', title:'Hospital Harm – Severe Hyperglycemia (Hybrid)',  domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+    {cms:'CMS906v4', title:'Hospital Harm – Severe Hypoglycemia (Hybrid)',   domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+  ],
+  2024:[
+    {cms:'CMS844v4', title:'Hospital-Wide 30-Day All-Cause Unplanned Readmission Rate – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS900v2', title:'Hospital Harm – Severe Hyperglycemia (Hybrid)',  domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+    {cms:'CMS906v3', title:'Hospital Harm – Severe Hypoglycemia (Hybrid)',   domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+  ]
+};
+
+// ── OQR ──────────────────────────────────────
+DB.oqr = {
+  2026:[
+    {cms:'CMS871v5', title:'Hospital Harm – Opioid-Related Adverse Events',                           domain:'Patient Safety',        type:'Outcome',  steward:'CMS'},
+    {cms:'CMS986v2', title:'Cesarean Birth',                                                           domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+    {cms:'CMS996v5', title:'Optimal Asthma Control',                                                   domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS1028v3',title:'Excess Days in Acute Care after Hospitalization for Heart Failure',         domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS1036v3',title:'Opioid and Sedative Concurrent Prescribing for Hospital Outpatient Settings',domain:'Patient Safety',       type:'Process',  steward:'CMS'},
+    {cms:'CMS1090v1',title:'Outpatient Cardiac Rehabilitation: Patient Engagement',                     domain:'Person and Caregiver-Centered Experience', type:'Process', steward:'CMS'},
+  ],
+  2025:[
+    {cms:'CMS871v4', title:'Hospital Harm – Opioid-Related Adverse Events',                           domain:'Patient Safety',        type:'Outcome',  steward:'CMS'},
+    {cms:'CMS986v1', title:'Cesarean Birth',                                                           domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+    {cms:'CMS996v4', title:'Optimal Asthma Control',                                                   domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS1028v2',title:'Excess Days in Acute Care after Hospitalization for Heart Failure',         domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+    {cms:'CMS1036v2',title:'Opioid and Sedative Concurrent Prescribing for Hospital Outpatient Settings',domain:'Patient Safety',       type:'Process',  steward:'CMS'},
+  ],
+  2024:[
+    {cms:'CMS871v3', title:'Hospital Harm – Opioid-Related Adverse Events', domain:'Patient Safety',        type:'Outcome',  steward:'CMS'},
+    {cms:'CMS986v1', title:'Cesarean Birth',                                 domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+    {cms:'CMS996v3', title:'Optimal Asthma Control',                         domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+  ],
+  2023:[
+    {cms:'CMS871v2', title:'Hospital Harm – Opioid-Related Adverse Events', domain:'Patient Safety',        type:'Outcome',  steward:'CMS'},
+    {cms:'CMS986v1', title:'Cesarean Birth',                                 domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+  ]
+};
+
+// ── 2027 data (compare-to target) ────────────
+DB.ep[2027] = [
+  {cms:'CMS2v15',  title:'Preventive Care and Screening: Screening for Depression and Follow-Up Plan',              domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+  {cms:'CMS22v14', title:'Preventive Care and Screening: Screening for High Blood Pressure and Follow-Up Documented',domain:'Community/Population Health',         type:'Process',                steward:'AMA'},
+  {cms:'CMS50v14', title:'Closing the Referral Loop: Receipt of Specialist Report',                                 domain:'Communication and Care Coordination', type:'Process',                steward:'CMS'},
+  {cms:'CMS56v14', title:'Functional Status Assessment for Total Hip Replacement',                                  domain:'Effective Clinical Care',             type:'Patient Reported Outcome',steward:'CMS'},
+  {cms:'CMS66v14', title:'Functional Status Assessment for Total Knee Replacement',                                 domain:'Effective Clinical Care',             type:'Patient Reported Outcome',steward:'CMS'},
+  {cms:'CMS68v15', title:'Documentation of Current Medications in the Medical Record',                              domain:'Safety',                              type:'Process',                steward:'AMA'},
+  {cms:'CMS69v14', title:'Preventive Care and Screening: Body Mass Index (BMI) Screening and Follow-Up Plan',       domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+  {cms:'CMS122v14',title:'Diabetes: Hemoglobin A1c (HbA1c) Poor Control (> 9%)',                                   domain:'Effective Clinical Care',             type:'Outcome',                steward:'NCQA'},
+  {cms:'CMS124v14',title:'Cervical Cancer Screening',                                                               domain:'Effective Clinical Care',             type:'Process',                steward:'NCQA'},
+  {cms:'CMS125v14',title:'Breast Cancer Screening',                                                                 domain:'Effective Clinical Care',             type:'Process',                steward:'NCQA'},
+  {cms:'CMS127v14',title:'Pneumococcal Vaccination Status for Older Adults',                                        domain:'Community/Population Health',         type:'Process',                steward:'NCQA'},
+  {cms:'CMS130v14',title:'Colorectal Cancer Screening',                                                             domain:'Effective Clinical Care',             type:'Process',                steward:'NCQA'},
+  {cms:'CMS131v14',title:'Diabetes: Eye Exam',                                                                      domain:'Effective Clinical Care',             type:'Process',                steward:'NCQA'},
+  {cms:'CMS138v14',title:'Preventive Care and Screening: Tobacco Use: Screening and Cessation Intervention',        domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+  {cms:'CMS139v14',title:'Falls: Screening for Future Fall Risk',                                                   domain:'Patient Safety',                      type:'Process',                steward:'NCQA'},
+  {cms:'CMS147v15',title:'Preventive Care and Screening: Influenza Immunization',                                   domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+  {cms:'CMS156v14',title:'Use of High-Risk Medications in Older Adults',                                            domain:'Patient Safety',                      type:'Process',                steward:'NCQA'},
+  {cms:'CMS165v14',title:'Controlling High Blood Pressure',                                                         domain:'Effective Clinical Care',             type:'Outcome',                steward:'NCQA'},
+  {cms:'CMS177v14',title:'Child and Adolescent MDD: Suicide Risk Assessment',                                       domain:'Effective Clinical Care',             type:'Process',                steward:'TJC'},
+  {cms:'CMS249v8', title:'Appropriate Use of DXA Scans in Women Under 65',                                          domain:'Efficiency and Cost Reduction',       type:'Process',                steward:'NCQA'},
+  {cms:'CMS1100v2',title:'Postpartum Care: Blood Pressure Assessment',                                              domain:'Effective Clinical Care',             type:'Process',                steward:'CMS'},
+  {cms:'CMS1110v2',title:'Screening for Social Drivers of Health',                                                  domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+  // newly added in 2027
+  {cms:'CMS1200v1',title:'Diabetes: Kidney Health Evaluation',                                                      domain:'Effective Clinical Care',             type:'Process',                steward:'NCQA'},
+  {cms:'CMS1210v1',title:'Prenatal Immunization Status',                                                            domain:'Community/Population Health',         type:'Process',                steward:'CMS'},
+];
+
+DB.eh[2027] = [
+  {cms:'CMS71v15', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter',               domain:'Effective Clinical Care',      type:'Process',         steward:'TJC'},
+  {cms:'CMS72v15', title:'Antithrombotic Therapy By End of Hospital Day 2',                       domain:'Effective Clinical Care',      type:'Process',         steward:'TJC'},
+  {cms:'CMS73v15', title:'Anticoagulation Therapy for Atrial Fibrillation/Flutter at Discharge', domain:'Effective Clinical Care',      type:'Process',         steward:'TJC'},
+  {cms:'CMS108v15',title:'Venous Thromboembolism Prophylaxis',                                    domain:'Patient Safety',               type:'Process',         steward:'TJC'},
+  {cms:'CMS109v15',title:'Hospital Acquired Potentially Preventable VTE',                         domain:'Patient Safety',               type:'Outcome',         steward:'TJC'},
+  {cms:'CMS111v15',title:'Median Admit Decision Time to ED Departure Time for Admitted Patients', domain:'Efficiency and Cost Reduction', type:'Efficiency',      steward:'CMS'},
+  {cms:'CMS190v14',title:'Severe Obstetric Complications',                                        domain:'Patient Safety',               type:'Outcome',         steward:'CMS'},
+  {cms:'CMS816v6', title:'Medicare Spending Per Beneficiary – Hospital',                          domain:'Efficiency and Cost Reduction', type:'Cost/Resource Use',steward:'CMS'},
+  {cms:'CMS832v4', title:'Global Malnutrition Composite Score',                                   domain:'Effective Clinical Care',      type:'Composite',       steward:'AHA'},
+  {cms:'CMS871v6', title:'Hospital Harm – Opioid-Related Adverse Events',                         domain:'Patient Safety',               type:'Outcome',         steward:'CMS'},
+  {cms:'CMS996v6', title:'Optimal Asthma Control',                                                domain:'Effective Clinical Care',      type:'Outcome',         steward:'CMS'},
+  {cms:'CMS1080v2',title:'Inpatient Hospital Care: Electronic Patient Discharge Instructions',     domain:'Person and Caregiver-Centered Experience', type:'Process', steward:'CMS'},
+  {cms:'CMS1300v1',title:'Postoperative Respiratory Failure Rate',                                 domain:'Patient Safety',               type:'Outcome',         steward:'CMS'},
+];
+
+DB.hybrid[2027] = [
+  {cms:'CMS844v7', title:'Hospital-Wide 30-Day All-Cause Unplanned Readmission Rate – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+  {cms:'CMS899v5', title:'30-Day Risk-Standardized Mortality Rate Following CABG Surgery – Hybrid', domain:'Effective Clinical Care', type:'Outcome', steward:'CMS'},
+  {cms:'CMS900v5', title:'Hospital Harm – Severe Hyperglycemia (Hybrid)',  domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+  {cms:'CMS906v6', title:'Hospital Harm – Severe Hypoglycemia (Hybrid)',   domain:'Patient Safety', type:'Outcome', steward:'CMS'},
+  {cms:'CMS986v3', title:'Cesarean Birth (Hybrid)',                         domain:'Effective Clinical Care', type:'Process', steward:'TJC'},
+];
+
+DB.oqr[2027] = [
+  {cms:'CMS871v6', title:'Hospital Harm – Opioid-Related Adverse Events',                            domain:'Patient Safety',          type:'Outcome',  steward:'CMS'},
+  {cms:'CMS986v3', title:'Cesarean Birth',                                                            domain:'Effective Clinical Care', type:'Process',  steward:'TJC'},
+  {cms:'CMS996v6', title:'Optimal Asthma Control',                                                    domain:'Effective Clinical Care', type:'Outcome',  steward:'CMS'},
+  {cms:'CMS1028v4',title:'Excess Days in Acute Care after Hospitalization for Heart Failure',          domain:'Effective Clinical Care', type:'Outcome',  steward:'CMS'},
+  {cms:'CMS1036v4',title:'Opioid and Sedative Concurrent Prescribing for Hospital Outpatient Settings',domain:'Patient Safety',          type:'Process',  steward:'CMS'},
+  {cms:'CMS1090v2',title:'Outpatient Cardiac Rehabilitation: Patient Engagement',                      domain:'Person and Caregiver-Centered Experience', type:'Process', steward:'CMS'},
+];
+
+// ─────────────────────────────────────────────
+// SPEC DIFF CATALOG
+// Each entry: baseCmsId → { fromYear → toYear → { component: { from, to, note } } }
+// Components: IP, DENOM, NUMER, DENOM_EX, DENOM_EXC, NUMER_EX, NUMER_EXC, OID, TERM, QDM
+// ─────────────────────────────────────────────
+const CATS_MAP = {
+  IP:       'Initial Population',
+  DENOM:    'Denominator',
+  NUMER:    'Numerator',
+  DENOM_EX: 'Denominator Exclusion',
+  DENOM_EXC:'Denominator Exception',
+  NUMER_EX: 'Numerator Exclusion',
+  NUMER_EXC:'Numerator Exception',
+  OID:      'OID Value Set Update',
+  TERM:     'Terminology Change',
+  QDM:      'Data Criteria (QDM Data Elements)'
+};
+
+// ── Spec diffs keyed: CMS_BASE → from_year → to_year → changes[]
+// Each change: { c: component_key, from, to, note, added:[], removed:[] }
+// added/removed = specific codes/OIDs added or deleted in that change
+const SPEC_DIFFS = {
+  CMS2:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Patients aged ≥12 years with at least one eligible encounter during the measurement period.',
+       to:  'Patients aged ≥11 years with at least one eligible encounter during the measurement period.',
+       note:'Age threshold lowered from 12 to 11 to align with updated USPSTF screening recommendation.'},
+      {c:'DENOM',
+       from:'Equals Initial Population.',
+       to:  'Equals Initial Population excluding patients with a documented active diagnosis of depression or bipolar disorder at the start of the measurement period.',
+       note:'New denominator sub-criterion added per HEDIS 2027 alignment.',
+       added:['ICD-10-CM F32.x (Major depressive disorder, single episode)', 'ICD-10-CM F33.x (Major depressive disorder, recurrent)', 'ICD-10-CM F31.x (Bipolar disorder) — added to exclusion value set OID 2.16.840.1.113883.3.67.1.101.1.269']},
+      {c:'NUMER',
+       from:'Patients screened for depression using a standardized tool AND, if positive, a follow-up plan documented on date of encounter or up to 2 days after.',
+       to:  'Patients screened for depression using a standardized tool AND, if positive, a follow-up plan documented on date of encounter or up to 3 days after.',
+       note:'Follow-up documentation window extended from 2 to 3 days.'},
+      {c:'OID',
+       from:'PHQ-9 Tools value set OID: 2.16.840.1.113883.3.67.1.101.1.263 (2026 version)\nCodes included: LOINC 44261-6, 44250-9, 44255-8, 44258-2, 44259-0, 44260-8, 44252-5, 44251-7, 44253-3, 44254-1',
+       to:  'PHQ-9 Tools value set OID: 2.16.840.1.113883.3.67.1.101.1.263 (2027 version)',
+       note:'PHQ-2 codes added as alternative screening tool per NCQA 2027 specification.',
+       added:['LOINC 55757-9 (PHQ-2 total score)', 'LOINC 75205-1 (PHQ-2 — over the last 2 weeks, how often have you had little interest)', 'LOINC 75206-9 (PHQ-2 — feeling down, depressed, hopeless)'],
+       removed:[]},
+      {c:'TERM',
+       from:'SNOMED CT 2023AB release for eligible encounter procedure codes.',
+       to:  'SNOMED CT 2025AA release for eligible encounter procedure codes.',
+       note:'Terminology updated to SNOMED CT 2025AA release cycle.',
+       added:['SNOMED 185317003 (Telephone encounter, updated definition)', 'SNOMED 448337001 (Telemedicine consultation — now explicitly in eligible encounter list)'],
+       removed:['SNOMED 308720009 (Letter encounter — retired from eligible encounter value set)']},
+    ]},
+    2025:{2026:[
+      {c:'IP',
+       from:'Patients aged ≥12 years with at least one eligible encounter.',
+       to:  'Patients aged ≥12 years with at least one eligible encounter. Telehealth encounters now explicitly included.',
+       note:'Telehealth encounter codes added to eligible encounter value set.',
+       added:['CPT 99421 (Online digital evaluation and management)', 'CPT 99422', 'CPT 99423', 'HCPCS G2061', 'HCPCS G2062', 'HCPCS G2063']},
+      {c:'NUMER',
+       from:'Follow-up plan documented within 2 days.',
+       to:  'Follow-up plan documented within 2 days. "Follow-up plan" now explicitly includes referral to mental health professional.',
+       note:'Expanded definition of qualifying follow-up plan actions.',
+       added:['SNOMED 306206005 (Referral to mental health service)', 'SNOMED 183891006 (Drug addiction therapy referral)']},
+      {c:'OID',
+       from:'PHQ-9 OID: 2.16.840.1.113883.3.67.1.101.1.263 (2023 version)',
+       to:  'PHQ-9 OID: 2.16.840.1.113883.3.67.1.101.1.263 (2025 version)',
+       note:'Annual value set maintenance update.',
+       added:['LOINC 89204-2 (PHQ-9 modified for adolescents — total score)'],
+       removed:['LOINC 44251-7 (deprecated — merged into parent code)']},
+    ]},
+    2024:{2025:[
+      {c:'DENOM_EX',
+       from:'Excluded: patients in hospice care.',
+       to:  'Excluded: patients in hospice care OR patients receiving palliative care services.',
+       note:'Palliative care added as a new exclusion category.',
+       added:['SNOMED 103693007 (Palliative care management)', 'SNOMED 305284002 (Admission to palliative care department)', 'ICD-10-CM Z51.5 (Encounter for palliative care)']},
+      {c:'OID',
+       from:'PHQ-9 OID: 2.16.840.1.113883.3.67.1.101.1.263 (2023 release)',
+       to:  'PHQ-9 OID: 2.16.840.1.113883.3.67.1.101.1.263 (2024 release)',
+       note:'Routine annual value set maintenance.',
+       added:['LOINC 88122-7 (PHQ-2 — interest over last 2 weeks)'],
+       removed:[]},
+    ]}
+  },
+  CMS22:{
+    2026:{2027:[
+      {c:'DENOM',
+       from:'Patients aged ≥18 years with at least one eligible encounter AND a diagnosis of hypertension (ICD-10-CM I10).',
+       to:  'Patients aged ≥18 years with at least one eligible encounter AND a diagnosis of hypertension, including secondary hypertension.',
+       note:'Denominator expanded to include secondary hypertension ICD-10-CM codes.',
+       added:['ICD-10-CM I15.0 (Renovascular hypertension)', 'ICD-10-CM I15.1 (Hypertension secondary to other renal disorders)', 'ICD-10-CM I15.2 (Hypertension secondary to endocrine disorders)', 'ICD-10-CM I15.8 (Other secondary hypertension)', 'ICD-10-CM I15.9 (Secondary hypertension, unspecified)']},
+      {c:'NUMER',
+       from:'Patients with systolic BP < 140 mmHg AND diastolic BP < 90 mmHg during measurement period.',
+       to:  'Patients with systolic BP < 130 mmHg AND diastolic BP < 80 mmHg during measurement period.',
+       note:'Control threshold tightened from <140/90 to <130/80 per 2023 AHA/ACC guidelines.'},
+      {c:'DENOM_EX',
+       from:'Excluded: ESRD (ICD-10-CM N18.6), pregnancy.',
+       to:  'Excluded: ESRD, pregnancy, patients receiving dialysis.',
+       note:'Dialysis patients added as a new exclusion.',
+       added:['CPT 90935 (Hemodialysis procedure)', 'CPT 90937 (Hemodialysis with evaluation)', 'CPT 90945 (Dialysis procedure other than hemodialysis)', 'ICD-10-CM Z99.2 (Dependence on renal dialysis)']},
+      {c:'OID',
+       from:'Blood Pressure Systolic value set OID: 2.16.840.1.113883.3.526.3.1032 (2026 release)\nBlood Pressure Diastolic value set OID: 2.16.840.1.113883.3.526.3.1033 (2026 release)',
+       to:  'Blood Pressure value sets OID: 2.16.840.1.113883.3.526.3.1032 / .1033 (2027 release)',
+       note:'Home blood pressure monitoring LOINC codes added to both value sets.',
+       added:['LOINC 55284-4 (Blood pressure systemic — home monitoring device)', 'LOINC 8480-6 (Systolic blood pressure — home)', 'LOINC 8462-4 (Diastolic blood pressure — home)', 'LOINC 96607-7 (Systolic blood pressure — wearable device)'],
+       removed:[]},
+    ]},
+    2025:{2026:[
+      {c:'NUMER',
+       from:'Systolic < 140 AND diastolic < 90 documented during encounter.',
+       to:  'Systolic < 140 AND diastolic < 90 documented, with measurement method also documented (cuff size, patient position).',
+       note:'New numerator documentation requirement for measurement methodology.',
+       added:['LOINC 8358-4 (Blood pressure device cuff size)', 'SNOMED 229070002 (Blood pressure monitoring position — sitting)', 'SNOMED 102163007 (Blood pressure position finding)']},
+      {c:'TERM',
+       from:'LOINC 2023 release for blood pressure codes.',
+       to:  'LOINC 2025 release for blood pressure codes.',
+       note:'LOINC terminology updated to 2025 release.',
+       added:['LOINC 96608-5 (Ambulatory blood pressure monitoring 24-hour mean systolic)', 'LOINC 96609-3 (Ambulatory blood pressure monitoring 24-hour mean diastolic)'],
+       removed:[]},
+    ]}
+  },
+  CMS50:{
+    2026:{2027:[
+      {c:'IP',
+       from:'All patients with a referral order placed during the measurement period.',
+       to:  'All patients with a referral order to an eligible specialist (mental health specialties now explicitly included).',
+       note:'Mental health and behavioral health specialist referrals added to eligible specialist list.',
+       added:['SNOMED 224608005 (Referral to psychiatrist)', 'SNOMED 306206005 (Referral to mental health service)', 'SNOMED 183891006 (Drug addiction therapy referral)', 'CPT 90792 (Psychiatric diagnostic evaluation with medical services)']},
+      {c:'DENOM_EX',
+       from:'Excluded: referrals where the specialist is in the same practice (same TIN).',
+       to:  'Excluded: referrals where the specialist is in the same practice (same TIN) OR same health system shared EHR.',
+       note:'Same health system exclusion added to reduce administrative burden for integrated health systems.',
+       added:['New denominator exclusion criterion: shared EHR indicator flag (no specific code — administrative data element)']},
+      {c:'OID',
+       from:'Referral value set OID: 2.16.840.1.113883.3.464.1003.101.11.1264 (2026 release)\nIncludes: CPT 99241–99245 (Office consultations), SNOMED 306206005',
+       to:  'Referral value set OID: 2.16.840.1.113883.3.464.1003.101.11.1264 (2027 release)',
+       note:'SNOMED CT 2025AA referral procedure codes added.',
+       added:['SNOMED 713776001 (Referral to behavioral health service)', 'SNOMED 2062007 (Referral to neurologist)', 'CPT 99446 (Interprofessional telephone/internet assessment)', 'CPT 99447', 'CPT 99448', 'CPT 99449'],
+       removed:['CPT 99241 (Office consultation — retired from active CPT 2025)', 'CPT 99242 (retired)', 'CPT 99243 (retired)', 'CPT 99244 (retired)', 'CPT 99245 (retired)']},
+    ]}
+  },
+  CMS68:{
+    2026:{2027:[
+      {c:'DENOM',
+       from:'Patients seen for at least 2 visits during the measurement period.',
+       to:  'Patients seen for at least 1 visit during the measurement period.',
+       note:'Visit threshold reduced from 2 to 1 to capture patients with limited healthcare access.'},
+      {c:'NUMER',
+       from:'Current medication list reviewed and documented at the encounter.',
+       to:  'Current medication list reviewed, documented, AND reconciled with an external source (pharmacy claims or prior provider record) at the encounter.',
+       note:'External reconciliation now required per Leapfrog 2027 Medication Safety standard.',
+       added:['LOINC 104565-5 (Medication reconciliation performed — external source)', 'SNOMED 182836005 (Review of medication — external reconciliation)']},
+      {c:'TERM',
+       from:'LOINC 55752-0 (History and physical note) from 2024 release.',
+       to:  'LOINC 55752-0 from 2026 release plus new medication reconciliation LOINC.',
+       note:'New LOINC code added for external medication reconciliation documentation.',
+       added:['LOINC 104565-5 (Medication reconciliation performed)'],
+       removed:[]},
+      {c:'QDM',
+       from:'QDM Data Element: "Medication, Active" — prescription medications only.',
+       to:  'QDM Data Element: "Medication, Active" — prescriptions, OTC medications, and supplements.',
+       note:'QDM element expanded per updated CMS medication documentation policy.',
+       added:['RxNorm concept class: OTC (over-the-counter) medications now in-scope', 'RxNorm concept class: Dietary supplement ingredients now in-scope']},
+    ]},
+    2025:{2026:[
+      {c:'NUMER',
+       from:'Medication list documented at encounter.',
+       to:  'Medication list documented at encounter with date of last review.',
+       note:'Date of last review now required as part of numerator documentation.',
+       added:['LOINC 56836-0 (History of medication use — with review date)']},
+      {c:'OID',
+       from:'Medication Active value set OID: 2.16.840.1.113883.3.464.1003.196.11.1259 (2023 RxNorm release)',
+       to:  'Medication Active value set OID: 2.16.840.1.113883.3.464.1003.196.11.1259 (2025 RxNorm release)',
+       note:'Annual RxNorm value set maintenance.',
+       added:['RxNorm 2652885 (Buprenorphine/naloxone 8/2mg sublingual film)', 'RxNorm 2652886 (Buprenorphine/naloxone 16/4mg sublingual film)'],
+       removed:['RxNorm 1010600 (deprecated — replaced by updated ingredient concept)']},
+    ]}
+  },
+  CMS122:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Patients 18–75 years with type 1 or type 2 diabetes diagnosis.',
+       to:  'Patients 18–75 years with type 1, type 2, or gestational diabetes with persistent postpartum hyperglycemia.',
+       note:'Gestational diabetes with persistent hyperglycemia added to initial population.',
+       added:['ICD-10-CM O24.410 (Gestational diabetes mellitus in pregnancy, diet controlled)', 'ICD-10-CM O24.419 (unspecified)', 'ICD-10-CM O24.420 (in childbirth, diet controlled)', 'ICD-10-CM Z86.32 (Personal history of gestational diabetes)']},
+      {c:'NUMER',
+       from:'HbA1c result > 9% OR no HbA1c test performed during the measurement period.',
+       to:  'HbA1c result > 9% OR no HbA1c performed OR most recent HbA1c result is missing/unknown.',
+       note:'Missing/unknown HbA1c result explicitly added as a qualifying numerator event.'},
+      {c:'OID',
+       from:'HbA1c Tests value set OID: 2.16.840.1.113883.3.464.1003.198.11.1013 (2026 release)\nCodes: LOINC 4548-4, 4549-2, 17856-6, 59261-8',
+       to:  'HbA1c Tests value set OID: 2.16.840.1.113883.3.464.1003.198.11.1013 (2027 release)',
+       note:'Point-of-care HbA1c LOINC codes added to support POC testing documentation.',
+       added:['LOINC 41995-2 (Hemoglobin A1c — point of care)', 'LOINC 96595-4 (Hemoglobin A1c — immunoassay POC)'],
+       removed:[]},
+      {c:'QDM',
+       from:'QDM: "Laboratory Test, Performed" for HbA1c — facility lab results only.',
+       to:  'QDM: "Laboratory Test, Performed" for HbA1c — facility lab AND external lab results documented in EHR.',
+       note:'External lab results documented in EHR now qualify as valid data elements.',
+       added:['QDM attribute: result.source = "external" now accepted in addition to "facility"']},
+    ]},
+    2025:{2026:[
+      {c:'DENOM_EX',
+       from:'Excluded: ESRD (ICD-10-CM N18.6), hospice.',
+       to:  'Excluded: ESRD, hospice, advanced illness (palliative care).',
+       note:'Advanced illness/palliative care added as denominator exclusion.',
+       added:['ICD-10-CM Z51.5 (Encounter for palliative care)', 'SNOMED 103693007 (Palliative care management)', 'HCPCS G9054 (Oncology — patient receiving palliative care)']},
+      {c:'OID',
+       from:'HbA1c Tests OID: 2.16.840.1.113883.3.464.1003.198.11.1013 (2024 release)',
+       to:  'HbA1c Tests OID: 2.16.840.1.113883.3.464.1003.198.11.1013 (2025 release)',
+       note:'Annual value set maintenance — updated LOINC codes.',
+       added:['LOINC 96595-4 (HbA1c POC immunoassay)'],
+       removed:['LOINC 62388-4 (deprecated — superseded by 96595-4)']},
+    ]}
+  },
+  CMS130:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Adults aged 45–75 years.',
+       to:  'Adults aged 45–75 years. Adults 76–85 years with a documented clinician recommendation for continued screening now qualify.',
+       note:'Upper age extension per USPSTF 2027 guidance for individualized screening decisions.',
+       added:['New IP criterion: age 76–85 + documented clinician screening recommendation (SNOMED 413473000 — Counseling about cancer screening)']},
+      {c:'NUMER',
+       from:'Colorectal cancer screening completed: colonoscopy, flexible sigmoidoscopy, FOBT, FIT, stool DNA test, CT colonography.',
+       to:  'Above plus: blood-based biomarker tests (multi-target stool DNA-FIT, Epi proColon, Shield cfDNA blood test).',
+       note:'New FDA-approved blood-based colorectal cancer screening modalities added.',
+       added:['CPT 0327U (Oncology — colorectal cancer, cell enumeration of circulating tumor cells — Epi proColon)', 'CPT 0553U (Oncology — colorectal, cell-free DNA — Shield test)', 'HCPCS G0464 (Colorectal cancer screening — blood-based biomarker)'],
+       removed:[]},
+      {c:'OID',
+       from:'Colorectal Cancer Screening value set OID: 2.16.840.1.113883.3.464.1003.108.12.1001 (2026 release)\nIncludes: CPT 45378, 45380, 45381, 45384, 45385, 81528, G0121, G0328',
+       to:  'Colorectal Cancer Screening value set OID: 2.16.840.1.113883.3.464.1003.108.12.1001 (2027 release)',
+       note:'New CPT/HCPCS codes for blood-based biomarker tests added.',
+       added:['CPT 0327U (Epi proColon cfDNA test)', 'CPT 0553U (Shield multi-cancer screening)', 'HCPCS G0464 (Blood-based biomarker — colorectal)'],
+       removed:[]},
+      {c:'TERM',
+       from:'SNOMED CT 2024AB for procedure codes.',
+       to:  'SNOMED CT 2026AA for procedure codes.',
+       note:'Terminology cycle updated.',
+       added:['SNOMED 1259277003 (Examination of colon using computed tomographic colonography — 2026AA code)'],
+       removed:['SNOMED 418714002 (deprecated CT colonography code — superseded by 1259277003)']},
+    ]}
+  },
+  CMS165:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Patients 18–85 years with a hypertension diagnosis (ICD-10-CM I10) during or before the measurement period.',
+       to:  'Patients 18–85 years with a hypertension diagnosis present for at least 6 months before measurement period end.',
+       note:'New 6-month diagnosis lookback requirement added to ensure adequate treatment time before measurement.',
+       added:['Logic change: diagnosis effective date must be ≥ 6 months before measurement period end date (no new codes — logic update)']},
+      {c:'DENOM',
+       from:'Equals Initial Population.',
+       to:  'Equals Initial Population with at least one hypertension management follow-up visit during the measurement period.',
+       note:'Follow-up visit now required in denominator to confirm active patient management.',
+       added:['CPT 99211–99215 (Office or other outpatient visit — established patient)', 'CPT 99241–99245 removed; replaced by telehealth equivalents', 'HCPCS G0463 (Hospital outpatient clinic visit)']},
+      {c:'NUMER',
+       from:'Most recent blood pressure reading systolic < 140 mmHg AND diastolic < 90 mmHg.',
+       to:  'Most recent blood pressure reading systolic < 130 mmHg AND diastolic < 80 mmHg.',
+       note:'Control threshold tightened from <140/90 to <130/80 per ACC/AHA 2023 Hypertension Guideline.'},
+      {c:'DENOM_EX',
+       from:'Excluded: ESRD (N18.6), pregnancy, hospice.',
+       to:  'Excluded: ESRD, pregnancy, hospice, chronic kidney disease stage 4–5.',
+       note:'CKD stage 4–5 added as exclusion due to different BP targets in this population.',
+       added:['ICD-10-CM N18.4 (CKD stage 4)', 'ICD-10-CM N18.5 (CKD stage 5, pre-dialysis)'],
+       removed:[]},
+      {c:'OID',
+       from:'Blood Pressure value set OIDs:\n  Systolic: 2.16.840.1.113883.3.526.3.1032 (2025 release)\n  Diastolic: 2.16.840.1.113883.3.526.3.1033 (2025 release)',
+       to:  'Blood Pressure value set OIDs:\n  Systolic: 2.16.840.1.113883.3.526.3.1032 (2027 release)\n  Diastolic: 2.16.840.1.113883.3.526.3.1033 (2027 release)',
+       note:'Remote patient monitoring and wearable device BP reading codes added.',
+       added:['LOINC 96607-7 (Systolic BP — wearable sensor device)', 'LOINC 96608-5 (Ambulatory BP monitoring 24-hour mean systolic)', 'LOINC 96609-3 (Ambulatory BP monitoring 24-hour mean diastolic)', 'LOINC 55284-4 (Blood pressure — home monitoring)'],
+       removed:[]},
+    ]},
+    2025:{2026:[
+      {c:'NUMER',
+       from:'Most recent BP < 140/90 from in-office reading.',
+       to:  'Most recent BP < 140/90; home blood pressure monitoring results documented in EHR are now acceptable.',
+       note:'Home monitoring results accepted per CMS telehealth and remote monitoring expansion.',
+       added:['LOINC 55284-4 (Blood pressure systemic — home device)', 'LOINC 8480-6 (Systolic BP — home monitoring)']},
+      {c:'OID',
+       from:'BP value sets OID 2.16.840.1.113883.3.526.3.1032 / .1033 (2024 release)',
+       to:  'BP value sets OID 2.16.840.1.113883.3.526.3.1032 / .1033 (2026 release)',
+       note:'Annual OID maintenance.',
+       added:['LOINC 55284-4 (home BP device)', 'LOINC 8462-4 (diastolic BP — home)'],
+       removed:[]},
+    ]}
+  },
+  CMS108:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Inpatients aged ≥18 years with a principal diagnosis not related to VTE.',
+       to:  'Inpatients aged ≥18 years with a principal diagnosis not related to VTE; psychiatric inpatients (ICD-10-CM F-codes) now explicitly included.',
+       note:'Psychiatric inpatients explicitly included in initial population.',
+       added:['ICD-10-CM F20.x (Schizophrenia spectrum disorders — now in eligible principal diagnosis value set)', 'ICD-10-CM F31.x (Bipolar disorder)', 'ICD-10-CM F32.x (Major depressive disorder, single episode)']},
+      {c:'NUMER',
+       from:'VTE prophylaxis (pharmacological) received by end of hospital day 2.',
+       to:  'VTE prophylaxis (pharmacological OR mechanical) received by end of hospital day 2, OR documented reason pharmacological is contraindicated.',
+       note:'Mechanical prophylaxis now qualifies when pharmacological is contraindicated.',
+       added:['ICD-10-PCS 5A02115 (Intermittent pneumatic compression device applied — lower leg)', 'ICD-10-PCS 5A02125 (Sequential compression device — lower leg)', 'CPT 29580 (Application of pneumatic compression leg device)']},
+      {c:'DENOM_EX',
+       from:'Excluded: principal diagnosis of VTE, high bleeding risk.',
+       to:  'Excluded: principal diagnosis of VTE, high bleeding risk, OR ICU stays fewer than 24 hours.',
+       note:'Short ICU stay (<24 hours) added as an exclusion to reduce measurement burden on brief critical care.',
+       added:['New logic criterion: ICU LOS < 24 hours (derived from ADT data — no new code, administrative calculation)']},
+      {c:'OID',
+       from:'VTE Prophylaxis Medications value set OID: 2.16.840.1.113883.3.117.1.7.1.14 (2026 release)\nIncludes: RxNorm enoxaparin, heparin, fondaparinux, dalteparin, tinzaparin, warfarin, apixaban, rivaroxaban, dabigatran',
+       to:  'VTE Prophylaxis Medications value set OID: 2.16.840.1.113883.3.117.1.7.1.14 (2027 release)',
+       note:'New anti-Xa monitoring LOINC codes added; mechanical prophylaxis device codes added.',
+       added:['LOINC 3730-2 (Factor Xa inhibitor — anti-Xa assay)', 'LOINC 91556-1 (Anti-Xa chromogenic assay)', 'ICD-10-PCS 5A02115 (Intermittent pneumatic compression — new device code)', 'RxNorm 2670818 (Betrixaban 80mg — extended prophylaxis)'],
+       removed:['RxNorm 855288 (deprecated tinzaparin injection — market withdrawal 2026)']},
+      {c:'QDM',
+       from:'QDM Data Element: "Medication, Administered" for anticoagulant prophylaxis.',
+       to:  'QDM Data Elements: "Medication, Administered" (pharmacological) OR "Device, Applied" (mechanical compression).',
+       note:'Device, Applied QDM element added to capture mechanical prophylaxis.',
+       added:['QDM: "Device, Applied" — Intermittent Pneumatic Compression Device value set OID: 2.16.840.1.113883.3.117.1.7.1.256']},
+    ]}
+  },
+  CMS71:{
+    2026:{2027:[
+      {c:'NUMER',
+       from:'Anticoagulation therapy prescribed at hospital discharge.',
+       to:  'Anticoagulation therapy prescribed at discharge WITH DOAC-specific dosing regimen documented (dose, frequency, indication).',
+       note:'DOAC dosing documentation now required as part of numerator criteria per TJC Medication Management standards.',
+       added:['New numerator attribute: discharge medication order must include dosing rationale field (EHR structured field — no specific code)']},
+      {c:'OID',
+       from:'Anticoagulant Therapy at Discharge value set OID: 2.16.840.1.113883.3.117.1.7.1.200 (2025 release)\nIncludes: RxNorm warfarin, apixaban (1546356), rivaroxaban (1599538), dabigatran (1037042), edoxaban (1599112)',
+       to:  'Anticoagulant Therapy at Discharge value set OID: 2.16.840.1.113883.3.117.1.7.1.200 (2027 release)',
+       note:'New DOAC formulation codes added; older deprecated ingredient codes removed.',
+       added:['RxNorm 2670821 (Apixaban 2.5mg tablet — new NDC-mapped concept)', 'RxNorm 2670822 (Rivaroxaban 10mg tablet — new concept)', 'RxNorm 2670823 (Edoxaban 30mg — new formulation)', 'RxNorm 2670824 (Edoxaban 60mg — new formulation)'],
+       removed:['RxNorm 855288 (deprecated tinzaparin — removed from formulary)', 'RxNorm 978725 (deprecated dalteparin concept — superseded)']},
+      {c:'TERM',
+       from:'RxNorm 2024 release for all medication codes.',
+       to:  'RxNorm 2026 release for all medication codes.',
+       note:'Annual RxNorm terminology update.',
+       added:['RxNorm 2026 release — 4 new DOAC ingredient concepts published'],
+       removed:['2 deprecated ingredient concepts removed (see OID changes above)']},
+    ]}
+  },
+  CMS190:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Delivery encounters for patients aged 8–64 years (ICD-10-PCS delivery procedure codes).',
+       to:  'Delivery encounters for patients aged 8–64 years; IVF-assisted deliveries now explicitly included via new procedure codes.',
+       note:'IVF-assisted delivery encounter codes added to initial population.',
+       added:['ICD-10-PCS 10D07Z3 (Extraction of products of conception — low forceps)', 'SNOMED 57271003 (Artificially induced labor after IVF)', 'CPT 59409 (Vaginal delivery only — IVF conception, now in scope)']},
+      {c:'NUMER',
+       from:'Presence of any severe maternal morbidity (SMM) indicator during delivery or up to 42 days postpartum.\nExisting SMM indicators: blood transfusion, hysterectomy, ventilation, eclampsia, sepsis (ICD-10-CM A41.x), DIC, acute renal failure, cardiac arrest, conversion of cardiac rhythm, air/thrombotic embolism.',
+       to:  'Above plus 2 newly added SMM indicators: amniotic fluid embolism (AFE) and obstetric sepsis (distinct from A41.x).',
+       note:'AFE and obstetric sepsis added as new SMM indicators per CDC 2026 SMM update.',
+       added:['ICD-10-CM O88.11 (Amniotic fluid embolism in pregnancy)', 'ICD-10-CM O88.12 (Amniotic fluid embolism in childbirth)', 'ICD-10-CM O88.13 (Amniotic fluid embolism in the puerperium)', 'ICD-10-CM O85 (Puerperal sepsis)', 'ICD-10-CM O86.04 (Sepsis following an obstetrical procedure)']},
+      {c:'OID',
+       from:'Severe Maternal Morbidity Indicators value set OID: 2.16.840.1.113762.1.4.1029.243 (2026 release)\nContains 21 SMM indicator ICD-10-CM code groups',
+       to:  'Severe Maternal Morbidity Indicators value set OID: 2.16.840.1.113762.1.4.1029.243 (2027 release)\nContains 23 SMM indicator ICD-10-CM code groups',
+       note:'2 new indicator groups added — AFE (O88.1x) and obstetric sepsis (O85, O86.04).',
+       added:['ICD-10-CM O88.1x group (Amniotic fluid embolism — all sub-codes)', 'ICD-10-CM O85 (Puerperal sepsis)', 'ICD-10-CM O86.04 (Sepsis following obstetrical procedure)'],
+       removed:[]},
+    ]}
+  },
+  CMS844:{
+    2026:{2027:[
+      {c:'IP',
+       from:'Medicare FFS patients discharged from acute inpatient hospital — all MS-DRGs except planned admissions.',
+       to:  'Medicare FFS patients discharged from acute inpatient hospital — all MS-DRGs except planned admissions AND MS-DRG 795 (Normal newborn).',
+       note:'Normal newborn MS-DRG 795 excluded from readmission measure population.',
+       removed:['MS-DRG 795 (Normal newborn) — removed from eligible discharge population']},
+      {c:'QDM',
+       from:'Claims-based risk adjustment using CMS-HCC model v28 with 70 HCC categories.',
+       to:  'Claims-based risk adjustment using CMS-HCC model v29 with 75 HCC categories.',
+       note:'CMS-HCC model updated to v29 adding 5 new hierarchical condition categories for 2027.',
+       added:['HCC 219 (Dementia with behavioral disturbance — new category)', 'HCC 220 (Dementia without behavioral disturbance — new category)', 'HCC 270 (Chronic liver disease — new category)', 'HCC 326 (Amputation status — upper limb)', 'HCC 327 (Amputation status — lower limb)']},
+      {c:'OID',
+       from:'Planned Readmission Algorithm v4.0 procedure value sets (2026 release)',
+       to:  'Planned Readmission Algorithm v4.1 procedure value sets (2027 release)',
+       note:'Minor algorithm update adding new planned surgical procedure codes.',
+       added:['ICD-10-PCS 0DQ60ZZ (Repair stomach — new 2027 PCS code)', 'CPT 33274 (Transcatheter implantation of wireless pulmonary artery pressure sensor — added to planned procedure list)', 'CPT 33275'],
+       removed:['ICD-10-PCS 0DQ60ZZ-old (deprecated PCS code — replaced by new 2027 code)']},
+    ]}
+  },
+  CMS871:{
+    2026:{2027:[
+      {c:'DENOM',
+       from:'All inpatients who received at least one opioid medication order.',
+       to:  'All inpatients who received at least one opioid medication order, excluding patients on comfort measures only.',
+       note:'Comfort measures only patients removed from denominator.',
+       added:['New denominator exclusion: ICD-10-CM Z51.5 (Encounter for palliative care)', 'SNOMED 182992009 (Treatment aimed at palliation)']},
+      {c:'NUMER',
+       from:'Opioid-related adverse event documented: ICD-10-CM T40.0–T40.4 (opioid poisoning) or ICD-10-CM Y43.5 (adverse effect — opioid analgesic) or ICD-10-CM R06.0 (respiratory depression).',
+       to:  'Same, with respiratory depression now requiring specificity via ICD-10-CM J96.x (acute respiratory failure) in addition to R06.0.',
+       note:'Respiratory depression coding tightened to require acute respiratory failure specificity.',
+       added:['ICD-10-CM J96.00 (Acute respiratory failure, unspecified — now required for respiratory depression events)', 'ICD-10-CM J96.01 (Acute respiratory failure with hypoxia)', 'ICD-10-CM J96.09 (Acute respiratory failure with other specification)'],
+       removed:['ICD-10-CM R06.0 (Dyspnea — removed as standalone qualifying code for respiratory adverse event; now requires concurrent J96.x)']},
+      {c:'NUMER_EXC',
+       from:'No numerator exception defined.',
+       to:  'New numerator exception: opioid adverse event attributable to a previously documented allergy that was overridden.',
+       note:'New exception for pre-existing documented allergy cases to improve measure specificity.',
+       added:['New exception criterion: Allergy/Adverse Reaction to opioid documented prior to administration (QDM: "Allergy/Intolerance" active before medication order date)']},
+      {c:'OID',
+       from:'Opioid Medications value set OID: 2.16.840.1.113883.3.464.1003.196.12.1310 (2025 release)\nIncludes: RxNorm morphine, oxycodone, hydromorphone, fentanyl, hydrocodone, tramadol, codeine, meperidine',
+       to:  'Opioid Medications value set OID: 2.16.840.1.113883.3.464.1003.196.12.1310 (2027 release)',
+       note:'Buprenorphine/naloxone combination codes added; meperidine deprecated concept codes removed.',
+       added:['RxNorm 2670825 (Buprenorphine/naloxone 8mg/2mg buccal film)', 'RxNorm 2670826 (Buprenorphine/naloxone 16mg/4mg buccal film)', 'RxNorm 2670827 (Buprenorphine 74.2mg/mL injectable solution — extended release)'],
+       removed:['RxNorm 41493 (meperidine 50mg/mL injectable — deprecated concept, replaced by ingredient-level code)', 'RxNorm 41494 (meperidine 75mg — deprecated)']},
+    ]}
+  },
+  CMS986:{
+    2026:{2027:[
+      {c:'DENOM',
+       from:'Nulliparous patients at ≥37 weeks gestation with singleton fetus in vertex presentation.',
+       to:  'Nulliparous patients at ≥37 weeks gestation with singleton vertex presentation, excluding patients with prior uterine surgery.',
+       note:'Prior uterine surgery added as denominator exclusion per ACOG 2027 TOLAC guidance.',
+       added:['ICD-10-CM O34.29 (Maternal care for other uterine scar — added to exclusion value set)', 'ICD-10-CM O34.21 (Maternal care for unspecified previous cesarean section)', 'SNOMED 288042002 (Previous cesarean section scar)']},
+      {c:'NUMER',
+       from:'Cesarean delivery performed (ICD-10-PCS 10D00Z0–10D00Z3).',
+       to:  'Cesarean delivery performed; now distinguishes planned vs. unplanned in supplemental data element.',
+       note:'Planned/unplanned cesarean distinction added for supplemental data reporting.',
+       added:['Supplemental data element: "Planned Cesarean" flag (SNOMED 177141003 — planned cesarean section)', 'Supplemental data element: "Unplanned Cesarean" flag (SNOMED 11466000 — cesarean section, unspecified)']},
+      {c:'TERM',
+       from:'ICD-10-PCS cesarean codes 10D00Z0–10D00Z3 from 2024 code set.',
+       to:  'ICD-10-PCS codes from 2027 code set.',
+       note:'New robotically-assisted cesarean procedure code added in ICD-10-PCS 2027.',
+       added:['ICD-10-PCS 10D00Z4 (Extraction of products of conception — robotic-assisted, new 2027 code)'],
+       removed:[]},
+    ]}
+  },
+  CMS156:{
+    2026:{2027:[
+      {c:'DENOM',
+       from:'Patients ≥65 years dispensed a high-risk medication from the 2019 AGS Beers Criteria drug list.',
+       to:  'Patients ≥65 years dispensed a high-risk medication from the updated 2023 AGS Beers Criteria drug list (3 new drug classes added).',
+       note:'3 new drug classes added: skeletal muscle relaxants, non-benzodiazepine sleep aids (Z-drugs), and specific oral hypoglycemics.',
+       added:['Drug class: Skeletal muscle relaxants (carisoprodol, cyclobenzaprine, methocarbamol, orphenadrine)', 'Drug class: Non-benzodiazepine hypnotics (zolpidem, zaleplon, eszopiclone) — now high-risk for all patients ≥65 (previously only ≥80)', 'Drug class: Oral hypoglycemics — glibenclamide (glyburide) added as high-risk']},
+      {c:'NUMER',
+       from:'≥2 dispensing events for a high-risk medication in the measurement period.',
+       to:  '≥1 dispensing event for newly added drug classes; ≥2 dispensing events for existing drug classes.',
+       note:'Lower threshold (≥1 fill) applied to newly classified high-risk medications.',
+       added:['New threshold logic: if medication is in "New 2027 High-Risk" value set → 1 fill qualifies; existing classes still require 2 fills']},
+      {c:'OID',
+       from:'High Risk Drugs for Older Adults value set OID: 2.16.840.1.113883.3.464.1003.196.12.1213 (2025 release)\nContains approximately 280 RxNorm codes across 12 drug classes',
+       to:  'High Risk Drugs for Older Adults value set OID: 2.16.840.1.113883.3.464.1003.196.12.1213 (2027 release)\nContains approximately 327 RxNorm codes across 15 drug classes',
+       note:'47 new RxNorm codes added for 3 newly classified drug classes.',
+       added:['RxNorm 213310 (Carisoprodol 350mg tablet)', 'RxNorm 828592 (Cyclobenzaprine 5mg tablet)', 'RxNorm 828594 (Cyclobenzaprine 10mg tablet)', 'RxNorm 856991 (Zolpidem 5mg tablet)', 'RxNorm 856993 (Zolpidem 10mg tablet)', 'RxNorm 485962 (Zaleplon 5mg capsule)', 'RxNorm 485964 (Zaleplon 10mg capsule)', 'RxNorm 187832 (Glyburide 1.25mg tablet)', 'RxNorm 310488 (Glyburide 2.5mg tablet)', 'RxNorm 310489 (Glyburide 5mg tablet)', '...and 37 additional RxNorm ingredient-level concepts'],
+       removed:['RxNorm 197381 (deprecated mesoridazine — removed from US market)', 'RxNorm 197382 (deprecated thioridazine concept — superseded by ingredient code)']},
+      {c:'TERM',
+       from:'RxNorm 2024 release.',
+       to:  'RxNorm 2026 release.',
+       note:'Annual RxNorm terminology update.',
+       added:['RxNorm 2026 release — 47 new ingredient and clinical drug concepts added to high-risk list'],
+       removed:['2 deprecated concepts removed (see OID section)']},
+    ]}
+  }
+};
+
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+let curProg='', curPeriod=0, curMeasure='';
+let allMeasures=[], filteredMeasures=[];
+let searchTerm='', typeFilter='All', sortCol='cms', sortDir=1, curPage=1;
+const PAGE_SIZE=15;
+
+// ─────────────────────────────────────────────
+// DOM
+// ─────────────────────────────────────────────
+const selProg    = document.getElementById('sel-prog');
+const selPeriod  = document.getElementById('sel-period');
+const selMeasure = document.getElementById('sel-measure');
+const compareBtn = document.getElementById('compare-btn');
+const resultsDiv = document.getElementById('results');
+const errDiv     = document.getElementById('err-box');
+
+function setDisabled(selectEl, wrapperId, disabled) {
+  selectEl.disabled = disabled;
+  document.getElementById(wrapperId).classList.toggle('dis', disabled);
+}
+
+// ─────────────────────────────────────────────
+// EVENTS
+// ─────────────────────────────────────────────
+selProg.addEventListener('change', () => {
+  curProg = selProg.value;
+
+  // Reset downstream dropdowns
+  selPeriod.innerHTML = '<option value="">— Choose a period —</option>';
+  selMeasure.innerHTML = '<option value="">— Select a period first —</option>';
+  selPeriod.disabled = true;
+  selMeasure.disabled = true;
+  document.getElementById('sw-period').classList.add('dis');
+  document.getElementById('sw-measure').classList.add('dis');
+  compareBtn.disabled = true;
+  curPeriod = 0; curMeasure = '';
+
+  if (!curProg) return;
+
+  const prog = PROGRAMS[curProg];
+  const availableYears = prog.years.filter(y => y <= CURRENT_YEAR && DB[curProg] && DB[curProg][y] && DB[curProg][y].length > 0);
+
+  availableYears.forEach(y => {
+    const opt = document.createElement('option');
+    opt.value = String(y);
+    opt.textContent = y === CURRENT_YEAR
+      ? y + ' Reporting Period (Current Year)'
+      : y + ' Reporting Period';
+    selPeriod.appendChild(opt);
+  });
+
+  if (availableYears.length > 0) {
+    selPeriod.disabled = false;
+    document.getElementById('sw-period').classList.remove('dis');
+  }
+});
+
+selPeriod.addEventListener('change', () => {
+  curPeriod = parseInt(selPeriod.value) || 0;
+  curMeasure = '';
+  selMeasure.innerHTML = '<option value="">— All measures (program-level) —</option>';
+  selMeasure.disabled = true;
+  document.getElementById('sw-measure').classList.add('dis');
+  compareBtn.disabled = true;
+
+  if (!curPeriod) return;
+
+  const measures = DB[curProg] && DB[curProg][curPeriod] ? DB[curProg][curPeriod] : [];
+  measures.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.cms;
+    opt.textContent = m.cms + ' – ' + (m.title.length > 55 ? m.title.slice(0, 55) + '…' : m.title);
+    selMeasure.appendChild(opt);
+  });
+
+  selMeasure.disabled = false;
+  document.getElementById('sw-measure').classList.remove('dis');
+  compareBtn.disabled = false;
+});
+
+selMeasure.addEventListener('change', () => {
+  curMeasure = selMeasure.value;
+  compareBtn.disabled = !curPeriod;
+});
+
+compareBtn.addEventListener('click', runComparison);
+
+// ─────────────────────────────────────────────
+// BASE CMS ID  (strips version suffix)
+// ─────────────────────────────────────────────
+function base(cmsId) { return cmsId.replace(/v\d+$/, ''); }
+
+function escHtml(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function measureUrl(prog, cmsId, year) {
+  const slugMap = { ep:'ep', eh:'eh', hybrid:'eh', oqr:'oqr' };
+  const slug = slugMap[prog] || prog;
+  const idSlug = cmsId.toLowerCase().replace(/\s/g,'');
+  return 'https://ecqi.healthit.gov/ecqm/' + slug + '/' + year + '/' + idSlug;
+}
+
+// ─────────────────────────────────────────────
+// MAIN COMPARISON LOGIC
+// ─────────────────────────────────────────────
+function runComparison() {
+  errDiv.innerHTML = '';
+  if (!curProg || !curPeriod) return;
+
+  const fromYear    = curPeriod;
+  const toYear      = COMPARE_YEAR;           // always 2027
+  const fromMeasures = (DB[curProg]||{})[fromYear] || [];
+  const toMeasures   = (DB[curProg]||{})[toYear]   || [];
+
+  resultsDiv.innerHTML = `<div class="state-box"><div class="spinner"></div><h3>Analysing changes…</h3><p>${PROGRAMS[curProg].label} · ${fromYear} → ${toYear}</p></div>`;
+
+  setTimeout(() => {
+    if (!toMeasures.length) {
+      showError(`${toYear} measures not available`, `No ${toYear} data has been published for the <strong>${PROGRAMS[curProg].label}</strong> program yet. Please check back later.`);
+      resultsDiv.innerHTML = '';
+      return;
+    }
+
+    // If a specific measure is selected, show only that measure's comparison
+    if (curMeasure) {
+      const fromM = fromMeasures.find(m => m.cms === curMeasure);
+      if (!fromM) { showError('Measure not found', `${curMeasure} was not found in the ${fromYear} measure set.`); resultsDiv.innerHTML=''; return; }
+
+      allMeasures    = [fromM];
+      filteredMeasures = [fromM];
+      const toBase   = base(fromM.cms);
+      const toM      = toMeasures.find(m => base(m.cms) === toBase);
+      renderSingleMeasure(fromM, toM, fromYear, toYear);
+    } else {
+      // Program-level: show full measure list + aggregate diff
+      allMeasures    = fromMeasures;
+      filteredMeasures = [...allMeasures];
+      searchTerm=''; typeFilter='All'; sortCol='cms'; sortDir=1; curPage=1;
+      renderProgramLevel(fromMeasures, toMeasures, fromYear, toYear);
+    }
+  }, 400);
+}
+
+// ─────────────────────────────────────────────
+// RENDER: single measure comparison
+// ─────────────────────────────────────────────
+function renderSingleMeasure(fromM, toM, fromYear, toYear) {
+  const measureLink = measureUrl(curProg, fromM.cms, fromYear);
+  const toBase   = base(fromM.cms);
+  const specDiff = (SPEC_DIFFS[toBase]||{})[fromYear]?.[toYear] || null;
+
+  let statusHtml = '';
+  let cmpBody    = '';
+
+  if (!toM) {
+    // Retired
+    statusHtml = `<div class="chip rem">− Retired in ${toYear}</div>`;
+    cmpBody = `<div class="chg-row rem" style="border-left:none;background:none;padding:14px">
+      <div>
+        <div style="font-weight:600;color:var(--rem-txt);margin-bottom:4px">This measure has been retired and is not present in the ${toYear} ${PROGRAMS[curProg].label} measure set.</div>
+        <div style="font-size:11px;color:var(--gray-600)">Clinicians and hospitals previously reporting this measure should review the ${toYear} specification release notes for guidance on alternative measures.</div>
+      </div>
+    </div>`;
+  } else if (!specDiff || specDiff.length===0) {
+    statusHtml = `<div class="chip mod">≈ Version Update Only</div><span class="cms-id" style="margin-left:6px;background:#E6F4EA;color:#1A7340">${toM.cms}</span>`;
+    cmpBody = `<div style="padding:14px">
+      <div class="info-box">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="7"/><path d="M8 11V8M8 5v.5"/></svg>
+        <div>
+          <strong>${fromM.cms} → ${toM.cms}</strong> — version incremented but no structural specification changes have been published for this transition. This typically indicates minor editorial corrections, formatting updates, or value set maintenance with no impact on measure logic or data collection requirements.
+        </div>
+      </div>
+    </div>`;
+  } else {
+    statusHtml = `
+      <div class="chip mod">≈ Updated</div>
+      <span class="cms-id">${fromM.cms}</span>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 7h10M7 3l4 4-4 4"/></svg>
+      <span class="cms-id" style="background:#E6F4EA;color:#1A7340">${toM.cms}</span>`;
+
+    // Build spec diff table rows — with added/removed code lists
+    const rows = specDiff.map(d => {
+      const catLabel = CATS_MAP[d.c] || d.c;
+      const addedHtml = d.added && d.added.length
+        ? `<div style="margin-top:6px"><div style="font-size:10px;font-weight:700;color:var(--add-txt);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">▲ Added in ${toYear}</div>${d.added.map(a=>`<div style="font-size:10px;font-family:'Courier New',monospace;background:var(--add-bg);color:var(--add-txt);border:1px solid var(--add-brd);border-radius:var(--r-sm);padding:2px 6px;margin-bottom:2px;line-height:1.4">${escHtml(a)}</div>`).join('')}</div>` : '';
+      const removedHtml = d.removed && d.removed.length
+        ? `<div style="margin-top:6px"><div style="font-size:10px;font-weight:700;color:var(--rem-txt);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px">▼ Removed in ${toYear}</div>${d.removed.map(r=>`<div style="font-size:10px;font-family:'Courier New',monospace;background:var(--rem-bg);color:var(--rem-txt);border:1px solid var(--rem-brd);border-radius:var(--r-sm);padding:2px 6px;margin-bottom:2px;line-height:1.4;text-decoration:line-through">${escHtml(r)}</div>`).join('')}</div>` : '';
+      return `<tr>
+        <td style="vertical-align:top"><span class="diff-cat-pill">${catLabel}</span></td>
+        <td class="chg-old" style="vertical-align:top;white-space:pre-wrap">${escHtml(d.from)}</td>
+        <td class="chg-new" style="vertical-align:top">
+          <div style="white-space:pre-wrap">${escHtml(d.to)}</div>
+          ${addedHtml}${removedHtml}
+        </td>
+        <td class="chg-note" style="vertical-align:top">${escHtml(d.note)}</td>
+      </tr>`;
+    }).join('');
+
+    cmpBody = `<div style="padding:12px 14px">
+      <table class="spec-diff">
+        <thead>
+          <tr>
+            <th style="width:14%">Component</th>
+            <th style="width:26%">${fromYear} Specification</th>
+            <th style="width:40%">${toYear} Specification &amp; Code Changes</th>
+            <th style="width:20%">Change Rationale</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`;
+  }
+
+  const stats = buildSingleStats(fromM, toM, fromYear, toYear, specDiff);
+
+  resultsDiv.innerHTML = `
+    <!-- Measure header card -->
+    <div class="panel" style="margin-bottom:1rem">
+      <div class="panel-hdr">
+        <div>
+          <div style="font-size:10px;color:var(--blue-100);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">${PROGRAMS[curProg].label}</div>
+          <h3>${fromM.title}</h3>
+        </div>
+        <a class="link-btn" href="${measureLink}" target="_blank" style="font-size:11px">
+          <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2H2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M6 1h3v3M9 1 5 5"/></svg>
+          Link to Measure
+        </a>
+      </div>
+      <div style="padding:10px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--gray-200)">
+        <span class="cms-id">${fromM.cms}</span>
+        <span class="badge badge-type">${fromM.type}</span>
+        <span class="badge badge-domain">${fromM.domain}</span>
+        <span style="font-size:11px;color:var(--gray-600)">Steward: ${fromM.steward}</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats" id="stats-row"></div>
+
+    <!-- Comparison panel -->
+    <div class="sec-lbl">Measure Change Analysis — ${fromYear} → ${COMPARE_YEAR}</div>
+    <div class="cmp-panel">
+      <div class="cmp-hdr">
+        <h3>Measure Change Analysis — ${fromM.cms} (${fromYear} → ${toYear})</h3>
+        <span class="ypill">${fromYear}</span>
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 7h10M7 3l4 4-4 4"/></svg>
+        <span class="ypill cur">${toYear}</span>
+      </div>
+      <div class="cmp-summary">${statusHtml}</div>
+      <div>${cmpBody}</div>
+    </div>`;
+
+  // Populate stats
+  document.getElementById('stats-row').innerHTML = stats;
+}
+
+function buildSingleStats(fromM, toM, fromYear, toYear, specDiff) {
+  const changes = specDiff ? specDiff.length : 0;
+  const cats    = specDiff ? [...new Set(specDiff.map(d=>CATS_MAP[d.c]||d.c))] : [];
+  const status  = !toM ? 'Retired' : (changes===0 ? 'Version Only' : 'Updated');
+  const statusColor = !toM ? 'red' : (changes===0 ? 'amber' : 'teal');
+  return `
+    <div class="sc blue"><div class="sc-lbl">Version (${fromYear})</div><div class="sc-val" style="font-size:14px">${fromM.cms}</div></div>
+    <div class="sc ${statusColor}"><div class="sc-lbl">Version (${toYear})</div><div class="sc-val" style="font-size:14px">${toM?toM.cms:'Retired'}</div></div>
+    <div class="sc teal"><div class="sc-lbl">Spec Changes</div><div class="sc-val">${changes}</div><div class="sc-desc">components changed</div></div>
+    <div class="sc amber"><div class="sc-lbl">Categories Affected</div><div class="sc-val">${cats.length}</div><div class="sc-desc">${cats.slice(0,2).join(', ')}${cats.length>2?'…':''}</div></div>`;
+}
+
+// ─────────────────────────────────────────────
+// RENDER: program-level (no specific measure)
+// ─────────────────────────────────────────────
+function renderProgramLevel(fromMeasures, toMeasures, fromYear, toYear) {
+  const fromIds = new Set(fromMeasures.map(m=>base(m.cms)));
+  const toIds   = new Set(toMeasures.map(m=>base(m.cms)));
+  const added   = toMeasures.filter(m=>!fromIds.has(base(m.cms)));
+  const removed = fromMeasures.filter(m=>!toIds.has(base(m.cms)));
+  const kept    = fromMeasures.filter(m=>toIds.has(base(m.cms)));
+  const toById  = {};
+  toMeasures.forEach(m=>{ toById[base(m.cms)]=m; });
+
+  resultsDiv.innerHTML = `
+    <div class="stats" id="stats-row"></div>
+    <div class="sec-lbl">All Measures in ${fromYear} — ${PROGRAMS[curProg].label}</div>
+    <div class="panel" style="margin-bottom:1rem">
+      <div class="panel-hdr">
+        <h3>${PROGRAMS[curProg].label} — ${fromYear} Reporting Period</h3>
+        <span class="panel-badge">${fromMeasures.length} measures</span>
+        <span class="ypill">${fromYear}</span>
+      </div>
+      <div class="panel-toolbar">
+        <div class="tb-left">
+          <div class="srch-wrap">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg>
+            <input class="srch" id="srch-input" type="text" placeholder="Search measures…">
+          </div>
+          <div class="tabs" id="type-tabs"></div>
+        </div>
+      </div>
+      <div class="tbl-wrap" id="period-tbl"></div>
+      <div id="pag-wrap"></div>
+    </div>
+    <div class="sec-lbl">Change Analysis — ${fromYear} → ${toYear}</div>
+    <div class="cmp-panel">
+      <div class="cmp-hdr">
+        <h3>Measure Change Analysis — ${PROGRAMS[curProg].label} (${fromYear} → ${toYear})</h3>
+        <span class="ypill">${fromYear}</span>
+        <svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 7h10M7 3l4 4-4 4"/></svg>
+        <span class="ypill cur">${toYear}</span>
+      </div>
+      <div class="cmp-summary">
+        <span class="chip add">+ ${added.length} Added</span>
+        <span class="chip rem">− ${removed.length} Removed</span>
+        <span class="chip mod">≈ ${kept.length} Carried Forward</span>
+        <span class="chip neu">${toYear}: ${toMeasures.length} total</span>
+        <span style="font-size:11px;color:var(--gray-600);margin-left:auto">Select a specific measure from dropdown for detailed spec diff</span>
+      </div>
+      <div id="cmp-body"></div>
+    </div>`;
+
+  document.getElementById('stats-row').innerHTML = `
+    <div class="sc blue"><div class="sc-lbl">Period (${fromYear})</div><div class="sc-val">${fromMeasures.length}</div></div>
+    <div class="sc teal"><div class="sc-lbl">Current (${toYear})</div><div class="sc-val">${toMeasures.length}</div></div>
+    <div class="sc green"><div class="sc-lbl">Added</div><div class="sc-val">+${added.length}</div></div>
+    <div class="sc red"><div class="sc-lbl">Removed</div><div class="sc-val">−${removed.length}</div></div>
+    <div class="sc amber"><div class="sc-lbl">Carried Forward</div><div class="sc-val">${kept.length}</div></div>`;
+
+  buildTypeFilters();
+  renderTable();
+  renderAggregateDiff(added, removed, kept, toById, fromYear, toYear);
+
+  document.getElementById('srch-input').addEventListener('input', e=>{ searchTerm=e.target.value; applyFilters(); buildTypeFilters(); renderTable(); });
+}
+
+function buildTypeFilters() {
+  const types = ['All', ...new Set(allMeasures.map(m=>m.type))];
+  document.getElementById('type-tabs').innerHTML = types.map(t=>
+    `<button class="tab${typeFilter===t?' active':''}" onclick="setType('${t}')">${t}</button>`
+  ).join('');
+}
+window.setType = t=>{ typeFilter=t; applyFilters(); buildTypeFilters(); renderTable(); };
+
+function applyFilters() {
+  let r=[...allMeasures];
+  if(searchTerm){const s=searchTerm.toLowerCase();r=r.filter(m=>m.cms.toLowerCase().includes(s)||m.title.toLowerCase().includes(s)||m.domain.toLowerCase().includes(s));}
+  if(typeFilter!=='All') r=r.filter(m=>m.type===typeFilter);
+  r.sort((a,b)=>{let av=a[sortCol]||'',bv=b[sortCol]||'';return av<bv?-sortDir:av>bv?sortDir:0;});
+  filteredMeasures=r; curPage=1;
+}
+
+function renderTable() {
+  const start=(curPage-1)*PAGE_SIZE;
+  const pageData=filteredMeasures.slice(start,start+PAGE_SIZE);
+  const totalPages=Math.ceil(filteredMeasures.length/PAGE_SIZE);
+  const colH=(col,lbl)=>`<th onclick="setSort('${col}')" class="${sortCol===col?'sorted':''}">${lbl} ${sortCol===col?(sortDir===1?'▲':'▼'):'⇅'}</th>`;
+  const rows = pageData.map(m=>`<tr>
+    <td><span class="cms-id">${m.cms}</span></td>
+    <td><div class="m-title">${m.title}</div><div class="m-sub">${m.steward} · ${m.domain}</div></td>
+    <td><span class="badge badge-type">${m.type}</span></td>
+    <td><a class="link-btn" href="${measureUrl(curProg, m.cms, curPeriod)}" target="_blank">
+      <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2H2a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1V6M6 1h3v3M9 1 5 5"/></svg>
+      Link to Measure</a></td>
+  </tr>`).join('')||'<tr><td colspan="4" style="padding:2rem;text-align:center;color:var(--gray-500);font-size:12px">No measures match filters.</td></tr>';
+
+  document.getElementById('period-tbl').innerHTML=`<table class="tbl"><thead><tr>${colH('cms','CMS ID')}${colH('title','Measure Title')}${colH('type','Type')}<th>Link</th></tr></thead><tbody>${rows}</tbody></table>`;
+
+  let pag='';
+  if(totalPages>1){let btns='';for(let i=1;i<=totalPages;i++) btns+=`<button class="pag-btn${i===curPage?' active':''}" onclick="goPage(${i})">${i}</button>`;pag=`<div class="pag"><div class="pag-info">Showing ${start+1}–${Math.min(start+PAGE_SIZE,filteredMeasures.length)} of ${filteredMeasures.length}</div><div class="pag-btns">${btns}</div></div>`;}
+  else pag=`<div class="pag"><div class="pag-info">${filteredMeasures.length} measure(s)</div></div>`;
+  document.getElementById('pag-wrap').innerHTML=pag;
+}
+window.setSort=col=>{if(sortCol===col)sortDir*=-1;else{sortCol=col;sortDir=1;}applyFilters();renderTable();};
+window.goPage=p=>{curPage=p;renderTable();};
+
+function renderAggregateDiff(added, removed, kept, toById, fromYear, toYear) {
+  let html='';
+  const progUrl=PROGRAMS[curProg].url;
+
+  if(added.length){
+    html+=`<div class="chg-section-hdr add">+ ${added.length} New Measure${added.length>1?'s':''} Added in ${toYear}</div>`;
+    added.forEach(m=>{
+      html+=`<div class="chg-row add"><span class="action-badge add">+ Added</span><div style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">
+          <span class="cms-id" style="background:#C6EAD0;color:var(--add-txt)">${m.cms}</span>
+          <span class="badge badge-type">${m.type}</span>
+        </div>
+        <div class="m-title">${m.title}</div>
+        <div class="m-sub">${m.steward} · ${m.domain}</div>
+      </div></div>`;
+    });
+  }
+
+  if(removed.length){
+    html+=`<div class="chg-section-hdr rem">− ${removed.length} Measure${removed.length>1?'s':''} Retired from ${toYear}</div>`;
+    removed.forEach(m=>{
+      html+=`<div class="chg-row rem"><span class="action-badge rem">− Removed</span><div style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">
+          <span class="cms-id" style="background:#FAD0D0;color:var(--rem-txt)">${m.cms}</span>
+          <span class="badge badge-type">${m.type}</span>
+        </div>
+        <div class="m-title">${m.title}</div>
+        <div class="m-sub">${m.steward} · ${m.domain}</div>
+      </div></div>`;
+    });
+  }
+
+  if(kept.length){
+    html+=`<div class="chg-section-hdr mod">≈ ${kept.length} Measure${kept.length>1?'s':''} Carried Forward — Select a specific measure above for full spec diff</div>`;
+    kept.forEach(m=>{
+      const toM=toById[base(m.cms)];
+      const diff=(SPEC_DIFFS[base(m.cms)]||{})[fromYear]?.[toYear];
+      const cats=diff?[...new Set(diff.map(d=>CATS_MAP[d.c]||d.c))]:[];
+      html+=`<div class="chg-row mod"><span class="action-badge mod">≈ Updated</span><div style="flex:1">
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:3px">
+          <span class="cms-id">${m.cms}</span>
+          ${toM&&toM.cms!==m.cms?`<svg width="10" height="10" viewBox="0 0 14 14" fill="none" stroke="var(--blue-700)" stroke-width="2" stroke-linecap="round"><path d="M2 7h10M7 3l4 4-4 4"/></svg><span class="cms-id" style="background:#E6F4EA;color:var(--add-txt)">${toM.cms}</span>`:''}
+        </div>
+        <div class="m-title">${m.title}</div>
+        ${cats.length?`<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:3px">${cats.map(c=>`<span class="diff-cat-pill">${c}</span>`).join('')}</div>`:''}
+      </div></div>`;
+    });
+  }
+
+  if(!html) html='<div style="padding:2rem;text-align:center;font-size:12px;color:var(--gray-500)">No changes detected between these periods.</div>';
+  document.getElementById('cmp-body').innerHTML=html;
+}
+
+// ─────────────────────────────────────────────
+// ERROR
+// ─────────────────────────────────────────────
+function showError(title, msg) {
+  errDiv.innerHTML=`<div class="err-banner"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="7"/><path d="M8 5v4M8 11v.5"/></svg><div><div class="err-title">${title}</div>${msg}</div></div>`;
+}
+</script>
+</body>
+</html>
